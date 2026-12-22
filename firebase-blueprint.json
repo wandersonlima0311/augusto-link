@@ -1,0 +1,454 @@
+{
+  "entities": {
+    "BioPage": {
+      "title": "BioPage",
+      "description": "Configuração pública da página de link na bio executivo (perfil, tema, CTA principal, métricas e redes).",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Nome do executivo ou marca exibido no topo."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Cargo e organização."
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Cidade/base de atuação."
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Proposta de valor principal exibida abaixo do nome."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Resumo executivo curto focado na jornada do cliente."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL ou caminho de imagem da foto de perfil."
+        },
+        "coverUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL ou caminho da imagem de capa executiva."
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL opcional da logo customizada (quando vazia usa o monograma oficial Vorp)."
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Nome da empresa exibido ao lado da marca."
+        },
+        "showVerifiedBadge": {
+          "type": "boolean",
+          "description": "Exibe selo sutil de perfil oficial."
+        },
+        "themePreset": {
+          "type": "string",
+          "enum": ["obsidian", "navy", "emerald", "editorial"],
+          "description": "Preset de cores ativo."
+        },
+        "bgColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Cor hexadecimal do fundo principal."
+        },
+        "surfaceColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Cor hexadecimal dos cartões e superfícies."
+        },
+        "textColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Cor hexadecimal do texto principal."
+        },
+        "mutedColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Cor hexadecimal de textos secundários."
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Cor hexadecimal de destaque e CTAs."
+        },
+        "accentTextColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Cor hexadecimal do texto sobre botões de destaque."
+        },
+        "radiusStyle": {
+          "type": "string",
+          "enum": ["sharp", "balanced", "soft"],
+          "description": "Estilo de arredondamento das bordas."
+        },
+        "primaryCtaLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Texto do botão principal de conversão."
+        },
+        "primaryCtaSublabel": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Texto de apoio abaixo ou no bloco do CTA principal."
+        },
+        "primaryCtaMode": {
+          "type": "string",
+          "enum": ["lead_form", "url"],
+          "description": "Ação do CTA principal: abrir qualificação de lead ou link direto."
+        },
+        "primaryCtaUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL de destino quando o CTA principal está em modo link."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Número WhatsApp com DDI e DDD (apenas dígitos) para redirecionamento."
+        },
+        "whatsappEnabled": {
+          "type": "boolean",
+          "description": "Exibe ou oculta o botão dedicado do WhatsApp."
+        },
+        "whatsappLabel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Texto exibido no botão do WhatsApp."
+        },
+        "whatsappMessage": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Mensagem pré-preenchida ao abrir o WhatsApp."
+        },
+        "whatsappStyle": {
+          "type": "string",
+          "enum": ["solid", "outline", "soft"],
+          "description": "Estilo visual do botão do WhatsApp."
+        },
+        "whatsappColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Cor de destaque do botão do WhatsApp."
+        },
+        "whatsappTextColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Cor do texto e ícone do botão do WhatsApp."
+        },
+        "whatsappPosition": {
+          "type": "string",
+          "enum": ["inline", "below", "floating"],
+          "description": "Posicionamento visual do botão do WhatsApp."
+        },
+        "heroEyebrow": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Frase curta no topo da capa editorial."
+        },
+        "heroTopLine": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Título principal gigante atrás da foto."
+        },
+        "heroHighlight": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Faixa de destaque ao lado do retrato."
+        },
+        "heroBottomLine": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Frase de impacto secundária na base da foto."
+        },
+        "heroHandle": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Arroba exibido no canto inferior esquerdo da capa."
+        },
+        "heroPhotoMode": {
+          "type": "string",
+          "enum": ["blend", "cutout"],
+          "description": "Modo de suavização lateral da imagem da capa."
+        },
+        "heroPosition": {
+          "type": "string",
+          "enum": ["top", "center", "bottom"],
+          "description": "Alinhamento vertical da imagem da primeira dobra."
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "maxLength": 240000,
+          "description": "Foto dedicada da primeira dobra (aceita upload PNG sem fundo ou foto de estúdio)."
+        },
+        "heroPosX": {
+          "type": "number",
+          "description": "Posição horizontal (0 a 100%) do enquadramento da imagem da primeira dobra."
+        },
+        "heroPosY": {
+          "type": "number",
+          "description": "Posição vertical (0 a 100%) do enquadramento da imagem da primeira dobra."
+        },
+        "heroZoom": {
+          "type": "number",
+          "description": "Fator de zoom (1.0 a 2.5) da imagem da primeira dobra."
+        },
+        "metrics": {
+          "type": "array",
+          "description": "Até 4 métricas de credibilidade do grupo."
+        },
+        "socials": {
+          "type": "array",
+          "description": "Até 8 links de redes sociais."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp do servidor da última publicação."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID do administrador que publicou."
+        }
+      },
+      "required": [
+        "displayName",
+        "role",
+        "headline",
+        "brandName",
+        "themePreset",
+        "bgColor",
+        "surfaceColor",
+        "textColor",
+        "mutedColor",
+        "accentColor",
+        "accentTextColor",
+        "radiusStyle",
+        "primaryCtaLabel",
+        "primaryCtaMode",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "BioLink": {
+      "title": "BioLink",
+      "description": "Item de link ou frente de negócio exibido na jornada do cliente.",
+      "type": "object",
+      "properties": {
+        "pageId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Diagnóstico", "Escala", "Talentos", "Ventures", "Conteúdo", "Contato"]
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["url", "lead_form"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 160000
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "pageId",
+        "title",
+        "category",
+        "url",
+        "actionType",
+        "isFeatured",
+        "isActive",
+        "order",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Solicitação de diagnóstico ou contato comercial capturada pela bio (contém PII).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "contact": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "revenueRange": {
+          "type": "string",
+          "enum": [
+            "Até R$ 50 mil/mês",
+            "R$ 50 mil a R$ 200 mil/mês",
+            "R$ 200 mil a R$ 1 milhão/mês",
+            "Acima de R$ 1 milhão/mês"
+          ]
+        },
+        "challenge": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "interest": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "qualified", "archived"]
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "utmContent": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "contact",
+        "company",
+        "revenueRange",
+        "status",
+        "createdAt"
+      ]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Evento anônimo de visualização ou clique na bio para painel de analytics.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["page_view", "cta_click", "whatsapp_click", "link_click", "social_click"]
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "utmSource": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "utmMedium": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["type", "label", "utmSource", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Registro opcional de administradores adicionais autorizados.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": ["email", "active"]
+    }
+  },
+  "firestore": {
+    "/pages/{pageId}": {
+      "schema": { "$ref": "#/entities/BioPage" },
+      "description": "Documento principal de configuração pública da bio executiva (ID padrão: main)."
+    },
+    "/pages/{pageId}/links/{linkId}": {
+      "schema": { "$ref": "#/entities/BioLink" },
+      "description": "Links e frentes de solução ordenados pertencentes à página."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Leads comerciais submetidos pelo formulário público; leitura restrita exclusivamente ao admin."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Eventos anônimos de engajamento da bio; criação pública, leitura restrita ao admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Lista confiável de UIDs administradores adicionais."
+    }
+  }
+}

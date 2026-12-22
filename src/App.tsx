@@ -1,0 +1,497 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
+import type { User } from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
+import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
+import { trackEvent } from './lib/analytics';
+import { getUtmParams, sanitizeLinkForSave, sanitizePageForSave } from './lib/validation';
+import { ADMIN_EMAIL, DEFAULT_LINKS, DEFAULT_PAGE_CONFIG, PAGE_ID } from './data/defaults';
+import { BioView } from './components/BioView';
+import { LeadModal } from './components/LeadModal';
+import { AdminPanel } from './components/AdminPanel';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { VorpLogo } from './components/VorpLogo';
+import type { AnalyticsEventItem, AnalyticsEventType, BioLinkItem, BioPageConfig, LeadItem } from './types';
+
+function mergePageConfig(raw: Record<string, unknown>): BioPageConfig {
+  const legacyPosY =
+    raw.heroPosition === 'bottom' ? 100 : raw.heroPosition === 'center' ? 50 : 0;
+  return {
+    ...DEFAULT_PAGE_CONFIG,
+    ...raw,
+    heroPosX: typeof raw.heroPosX === 'number' ? raw.heroPosX : DEFAULT_PAGE_CONFIG.heroPosX,
+    heroPosY: typeof raw.heroPosY === 'number' ? raw.heroPosY : legacyPosY,
+    heroZoom: typeof raw.heroZoom === 'number' ? raw.heroZoom : DEFAULT_PAGE_CONFIG.heroZoom,
+    metrics: Array.isArray(raw.metrics) ? (raw.metrics as BioPageConfig['metrics']) : DEFAULT_PAGE_CONFIG.metrics,
+    socials: Array.isArray(raw.socials) ? (raw.socials as BioPageConfig['socials']) : DEFAULT_PAGE_CONFIG.socials,
+  };
+}
+
+const ADMIN_PATH = '/gerenciar-pagina';
+
+function resolveViewFromLocation(): 'public' | 'admin' {
+  if (typeof window === 'undefined') return 'public';
+  const normalizedPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  if (normalizedPath === ADMIN_PATH || window.location.search.includes('admin=1')) {
+    return 'admin';
+  }
+  return 'public';
+}
+
+function AppContent() {
+  const [view, setView] = useState<'public' | 'admin'>(resolveViewFromLocation);
+
+  const navigateTo = useCallback((nextView: 'public' | 'admin') => {
+    if (typeof window !== 'undefined') {
+      const targetPath = nextView === 'admin' ? ADMIN_PATH : '/';
+      const currentNormalized = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      if (nextView === 'public') {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('admin');
+        const queryStr = params.toString();
+        const nextUrl = `${targetPath}${queryStr ? `?${queryStr}` : ''}${window.location.hash}`;
+        if (currentNormalized !== '' || window.location.search.includes('admin=')) {
+          window.history.pushState({}, '', nextUrl);
+        }
+      } else if (currentNormalized !== ADMIN_PATH) {
+        window.history.pushState({}, '', `${targetPath}${window.location.search}${window.location.hash}`);
+      }
+    }
+    setView(nextView);
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setView(resolveViewFromLocation());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [isExtraAdmin, setIsExtraAdmin] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  const [config, setConfig] = useState<BioPageConfig>(DEFAULT_PAGE_CONFIG);
+  const [links, setLinks] = useState<BioLinkItem[]>(DEFAULT_LINKS);
+  const [adminLinksLoaded, setAdminLinksLoaded] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
+
+  const [leads, setLeads] = useState<LeadItem[]>([]);
+  const [leadsLoading, setLeadsLoading] = useState(false);
+  const [events, setEvents] = useState<AnalyticsEventItem[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+
+  const [leadModalOpen, setLeadModalOpen] = useState(false);
+  const [leadInterest, setLeadInterest] = useState('Diagnóstico comercial');
+
+  const isAuthorizedAdmin = Boolean(
+    user &&
+      user.emailVerified &&
+      (user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() || isExtraAdmin)
+  );
+
+  // Track Firebase auth readiness
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      setIsExtraAdmin(false);
+      if (nextUser && nextUser.emailVerified && nextUser.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+        try {
+          const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
+          setIsExtraAdmin(adminSnap.exists() && adminSnap.data()?.active === true);
+        } catch {
+          setIsExtraAdmin(false);
+        }
+      }
+      setAuthReady(true);
+    });
+    return unsubscribe;
+  }, []);
+
+  // Load public page configuration and active links once
+  useEffect(() => {
+    let active = true;
+    const loadPublicPage = async () => {
+      try {
+        const pageSnap = await getDoc(doc(db, 'pages', PAGE_ID));
+        if (active && pageSnap.exists()) {
+          setConfig(mergePageConfig(pageSnap.data() as Record<string, unknown>));
+        }
+
+        const linksQuery = query(
+          collection(db, 'pages', PAGE_ID, 'links'),
+          where('isActive', '==', true),
+          limit(50)
+        );
+        const linksSnap = await getDocs(linksQuery);
+        if (active && !linksSnap.empty) {
+          const fetched = linksSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<BioLinkItem, 'id'>),
+          }));
+          fetched.sort((a, b) => a.order - b.order);
+          setLinks(fetched);
+        }
+      } catch (err) {
+        console.warn('Usando configuração padrão até a primeira publicação:', err);
+      } finally {
+        if (active) setPageLoading(false);
+      }
+    };
+    void loadPublicPage();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Record a real page_view once per session on public view
+  useEffect(() => {
+    if (view !== 'public') return;
+    void trackEvent('page_view', 'Página principal', PAGE_ID, demoMode);
+  }, [view, demoMode]);
+
+  const handleTrackEvent = useCallback(
+    (type: AnalyticsEventType, label: string, targetId = '') => {
+      const utm = getUtmParams();
+      if (demoMode) {
+        setEvents((prev) => [
+          {
+            id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            type,
+            label,
+            targetId,
+            utmSource: utm.utmSource || 'direto',
+            utmMedium: utm.utmMedium || '',
+            createdAt: { seconds: Math.floor(Date.now() / 1000), nanoseconds: 0 },
+          },
+          ...prev,
+        ]);
+        return;
+      }
+      void trackEvent(type, label, targetId, false);
+    },
+    [demoMode]
+  );
+
+  const loadAnalyticsAndLeads = useCallback(async () => {
+    if (!isAuthorizedAdmin) return;
+    setLeadsLoading(true);
+    setEventsLoading(true);
+
+    try {
+      const leadsQ = query(
+        collection(db, 'leads'),
+        orderBy('createdAt', 'desc'),
+        limit(100)
+      );
+      const snap = await getDocs(leadsQ);
+      setLeads(
+        snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<LeadItem, 'id'>),
+        }))
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.LIST, 'leads');
+      } catch {
+        // Structured error logged
+      }
+    } finally {
+      setLeadsLoading(false);
+    }
+
+    try {
+      const eventsQ = query(
+        collection(db, 'analyticsEvents'),
+        orderBy('createdAt', 'desc'),
+        limit(250)
+      );
+      const snap = await getDocs(eventsQ);
+      setEvents(
+        snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<AnalyticsEventItem, 'id'>),
+        }))
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.LIST, 'analyticsEvents');
+      } catch {
+        // Structured error logged
+      }
+    } finally {
+      setEventsLoading(false);
+    }
+  }, [isAuthorizedAdmin]);
+
+  // Load ALL links (including hidden drafts), analytics, and leads when authorized admin enters editor
+  useEffect(() => {
+    if (!authReady || view !== 'admin' || !isAuthorizedAdmin) return;
+    let active = true;
+
+    const loadAdminData = async () => {
+      try {
+        const allLinksQuery = query(
+          collection(db, 'pages', PAGE_ID, 'links'),
+          limit(50)
+        );
+        const linksSnap = await getDocs(allLinksQuery);
+        if (active && !linksSnap.empty) {
+          const fetched = linksSnap.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<BioLinkItem, 'id'>),
+          }));
+          fetched.sort((a, b) => a.order - b.order);
+          setLinks(fetched);
+        }
+        if (active) setAdminLinksLoaded(true);
+      } catch (err) {
+        try {
+          handleFirestoreError(err, OperationType.LIST, `pages/${PAGE_ID}/links`);
+        } catch {
+          // Structured error logged
+        }
+      }
+      await loadAnalyticsAndLeads();
+    };
+
+    void loadAdminData();
+    return () => {
+      active = false;
+    };
+  }, [authReady, view, isAuthorizedAdmin, loadAnalyticsAndLeads]);
+
+  const handleGoogleLogin = async () => {
+    setAuthError('');
+    setAuthBusy(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setDemoMode(false);
+    } catch (err) {
+      setAuthError('Não foi possível entrar com o Google. Verifique se o popup foi permitido.');
+      console.error(err);
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    setDemoMode(false);
+    setLeads([]);
+    setEvents([]);
+    setAdminLinksLoaded(false);
+    navigateTo('public');
+  };
+
+  const handlePublish = async (
+    nextConfig: BioPageConfig,
+    nextLinks: BioLinkItem[],
+    deletedLinkIds: string[]
+  ) => {
+    if (demoMode || !isAuthorizedAdmin || !user) {
+      setConfig(nextConfig);
+      setLinks(nextLinks);
+      return;
+    }
+
+    const batch = writeBatch(db);
+    const pageRef = doc(db, 'pages', PAGE_ID);
+    const cleanPage = sanitizePageForSave(nextConfig, user.uid);
+    batch.set(pageRef, {
+      ...cleanPage,
+      updatedAt: serverTimestamp(),
+    });
+
+    nextLinks.forEach((link, idx) => {
+      const linkRef = doc(db, 'pages', PAGE_ID, 'links', link.id);
+      const cleanLink = sanitizeLinkForSave(link, PAGE_ID, idx + 1);
+      batch.set(linkRef, {
+        ...cleanLink,
+        updatedAt: serverTimestamp(),
+      });
+    });
+
+    deletedLinkIds.forEach((id) => {
+      const linkRef = doc(db, 'pages', PAGE_ID, 'links', id);
+      batch.delete(linkRef);
+    });
+
+    try {
+      await batch.commit();
+      setConfig({ ...nextConfig, ...cleanPage });
+      setLinks(nextLinks.map((l, idx) => ({ ...l, order: idx + 1 })));
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, `pages/${PAGE_ID}`);
+      } catch {
+        // Logged
+      }
+      throw new Error('Permissão negada ou erro ao salvar. Confira sua conta autorizada e tente novamente.');
+    }
+  };
+
+  const openLeadForm = (interest?: string) => {
+    setLeadInterest(interest || config.primaryCtaLabel || 'Diagnóstico comercial');
+    setLeadModalOpen(true);
+  };
+
+  if (view === 'admin') {
+    if (!authReady) {
+      return (
+        <div className="min-h-screen bg-[#080B10] text-slate-300 flex items-center justify-center p-6 text-sm">
+          Verificando sessão...
+        </div>
+      );
+    }
+
+    if (!isAuthorizedAdmin && !demoMode) {
+      return (
+        <div className="min-h-screen bg-[#080B10] text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full border border-white/10 rounded-2xl p-7 sm:p-8 bg-[#0E131B] space-y-6">
+            <div className="flex items-center justify-between">
+              <VorpLogo
+                logoUrl={config.logoUrl}
+                brandName={config.brandName}
+                textColor="#F3F5F8"
+                accentColor={config.accentColor}
+                size="sm"
+              />
+              <button
+                type="button"
+                onClick={() => navigateTo('public')}
+                className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Voltar ao início</span>
+              </button>
+            </div>
+
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight mb-2 flex items-center gap-2">
+                <Lock className="w-5 h-5 text-blue-500 shrink-0" />
+                <span>Painel de gestão</span>
+              </h1>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                Entre com a conta Google autorizada ({ADMIN_EMAIL}) para editar fotos, cores, CTAs, botão do WhatsApp, links e acompanhar o Analytics.
+              </p>
+            </div>
+
+            {user && !isAuthorizedAdmin && (
+              <div className="p-3.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200 leading-relaxed">
+                Você está conectado como <strong>{user.email}</strong>, que não possui permissão para publicar nesta página.
+              </div>
+            )}
+
+            {authError && (
+              <p className="text-xs text-rose-400" role="alert">
+                {authError}
+              </p>
+            )}
+
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={authBusy}
+                className="w-full min-h-[46px] px-5 py-3 flex items-center justify-center gap-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>{authBusy ? 'Conectando...' : user ? 'Trocar conta Google' : 'Entrar com Google'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDemoMode(true)}
+                className="w-full min-h-[44px] px-5 py-2.5 text-xs font-medium text-slate-300 border border-white/12 rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
+              >
+                Testar editor em modo demonstração local
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <>
+        <AdminPanel
+          key={adminLinksLoaded ? 'admin-loaded' : 'admin-default'}
+          config={config}
+          links={links}
+          leads={leads}
+          leadsLoading={leadsLoading}
+          events={events}
+          eventsLoading={eventsLoading}
+          onRefreshAnalytics={() => void loadAnalyticsAndLeads()}
+          onLeadsChange={setLeads}
+          onPublish={handlePublish}
+          onBackToPublic={() => navigateTo('public')}
+          onSignOut={() => void handleSignOut()}
+          userEmail={user?.email ?? null}
+          isAuthorizedAdmin={isAuthorizedAdmin}
+          isDemoMode={demoMode || !isAuthorizedAdmin}
+          onOpenLeadPreview={openLeadForm}
+          onTrackEvent={handleTrackEvent}
+        />
+        <LeadModal
+          open={leadModalOpen}
+          onClose={() => setLeadModalOpen(false)}
+          config={config}
+          initialInterest={leadInterest}
+          isDemoPreview={demoMode || !isAuthorizedAdmin}
+          onLocalLeadCreated={(newLead) => setLeads((prev) => [newLead, ...prev])}
+        />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className={pageLoading ? 'opacity-95 transition-opacity' : 'opacity-100 transition-opacity'}>
+        <BioView
+          config={config}
+          links={links}
+          onOpenLeadForm={openLeadForm}
+          onTrackEvent={handleTrackEvent}
+        />
+      </div>
+      <LeadModal
+        open={leadModalOpen}
+        onClose={() => setLeadModalOpen(false)}
+        config={config}
+        initialInterest={leadInterest}
+        isDemoPreview={demoMode}
+        onLocalLeadCreated={(newLead) => setLeads((prev) => [newLead, ...prev])}
+      />
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AppContent />
+    </ErrorBoundary>
+  );
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Remix Grupo Vorp — Bio Executiva",
+  "description": "Link na bio executivo de alta conversão do Grupo Vorp com captura de leads qualificados e painel de gestão visual completo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

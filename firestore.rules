@@ -1,0 +1,286 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global hardened helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'pedro.castro@grupovorp.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isSafeUrl(val) {
+      return val is string && val.size() <= 500 && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^http://.*') ||
+        val.matches('^mailto:.*') ||
+        val.matches('^tel:.*') ||
+        val.matches('^/src/assets/images/.*')
+      );
+    }
+
+    function isSafeImageValue(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' ||
+        val.matches('^https://.*') ||
+        val.matches('^http://.*') ||
+        val.matches('^/src/assets/images/.*') ||
+        val.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+      );
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalSafeUrl(data, key) {
+      return !(key in data) || isSafeUrl(data[key]);
+    }
+
+    function isOptionalSafeImage(data, key, maxLen) {
+      return !(key in data) || isSafeImageValue(data[key], maxLen);
+    }
+
+    function isOptionalHexColor(data, key) {
+      return !(key in data) || isHexColor(data[key]);
+    }
+
+    function isOptionalBoundedNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidBioPage(data) {
+      return data.keys().hasAll([
+          'displayName', 'role', 'headline', 'brandName',
+          'themePreset', 'bgColor', 'surfaceColor', 'textColor',
+          'mutedColor', 'accentColor', 'accentTextColor',
+          'radiusStyle', 'primaryCtaLabel', 'primaryCtaMode',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'displayName', 'role', 'location', 'headline', 'bio',
+          'avatarUrl', 'coverUrl', 'logoUrl', 'brandName',
+          'showVerifiedBadge', 'themePreset', 'bgColor', 'surfaceColor',
+          'textColor', 'mutedColor', 'accentColor', 'accentTextColor',
+          'radiusStyle', 'primaryCtaLabel', 'primaryCtaSublabel',
+          'primaryCtaMode', 'primaryCtaUrl', 'whatsappNumber',
+          'whatsappEnabled', 'whatsappLabel', 'whatsappMessage',
+          'whatsappStyle', 'whatsappColor', 'whatsappTextColor',
+          'whatsappPosition', 'heroEyebrow', 'heroTopLine', 'heroHighlight',
+          'heroBottomLine', 'heroHandle', 'heroPhotoMode', 'heroPosition', 'heroImageUrl',
+          'heroPosX', 'heroPosY', 'heroZoom',
+          'metrics', 'socials', 'updatedAt', 'updatedBy'
+        ])
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 100
+        && isOptionalBoundedString(data, 'location', 80)
+        && data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 160
+        && isOptionalBoundedString(data, 'bio', 400)
+        && isOptionalSafeImage(data, 'avatarUrl', 100000)
+        && isOptionalSafeImage(data, 'coverUrl', 240000)
+        && isOptionalSafeImage(data, 'logoUrl', 100000)
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60
+        && (!('showVerifiedBadge' in data) || data.showVerifiedBadge is bool)
+        && data.themePreset in ['obsidian', 'navy', 'emerald', 'editorial']
+        && isHexColor(data.bgColor)
+        && isHexColor(data.surfaceColor)
+        && isHexColor(data.textColor)
+        && isHexColor(data.mutedColor)
+        && isHexColor(data.accentColor)
+        && isHexColor(data.accentTextColor)
+        && data.radiusStyle in ['sharp', 'balanced', 'soft']
+        && data.primaryCtaLabel is string && data.primaryCtaLabel.size() >= 1 && data.primaryCtaLabel.size() <= 60
+        && isOptionalBoundedString(data, 'primaryCtaSublabel', 120)
+        && data.primaryCtaMode in ['lead_form', 'url']
+        && isOptionalSafeUrl(data, 'primaryCtaUrl')
+        && isOptionalBoundedString(data, 'whatsappNumber', 24)
+        && (!('whatsappEnabled' in data) || data.whatsappEnabled is bool)
+        && isOptionalBoundedString(data, 'whatsappLabel', 60)
+        && isOptionalBoundedString(data, 'whatsappMessage', 300)
+        && (!('whatsappStyle' in data) || data.whatsappStyle in ['solid', 'outline', 'soft'])
+        && isOptionalHexColor(data, 'whatsappColor')
+        && isOptionalHexColor(data, 'whatsappTextColor')
+        && (!('whatsappPosition' in data) || data.whatsappPosition in ['inline', 'below', 'floating'])
+        && isOptionalBoundedString(data, 'heroEyebrow', 50)
+        && isOptionalBoundedString(data, 'heroTopLine', 60)
+        && isOptionalBoundedString(data, 'heroHighlight', 60)
+        && isOptionalBoundedString(data, 'heroBottomLine', 60)
+        && isOptionalBoundedString(data, 'heroHandle', 50)
+        && (!('heroPhotoMode' in data) || data.heroPhotoMode in ['blend', 'cutout'])
+        && (!('heroPosition' in data) || data.heroPosition in ['top', 'center', 'bottom'])
+        && isOptionalSafeImage(data, 'heroImageUrl', 240000)
+        && isOptionalBoundedNumber(data, 'heroPosX', 0, 100)
+        && isOptionalBoundedNumber(data, 'heroPosY', 0, 100)
+        && isOptionalBoundedNumber(data, 'heroZoom', 1, 2.5)
+        && (!('metrics' in data) || (data.metrics is list && data.metrics.size() <= 4 && (data.metrics.size() == 0 || data.metrics[0] is map)))
+        && (!('socials' in data) || (data.socials is list && data.socials.size() <= 8 && (data.socials.size() == 0 || data.socials[0] is map)))
+        && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidBioLink(data, expectedPageId) {
+      return data.keys().hasAll([
+          'pageId', 'title', 'category', 'url',
+          'actionType', 'isFeatured', 'isActive', 'order', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'pageId', 'title', 'subtitle', 'category', 'url',
+          'actionType', 'imageUrl', 'isFeatured', 'isActive', 'order', 'updatedAt'
+        ])
+        && isValidId(data.pageId) && data.pageId == expectedPageId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && isOptionalBoundedString(data, 'subtitle', 160)
+        && data.category in ['Diagnóstico', 'Escala', 'Talentos', 'Ventures', 'Conteúdo', 'Contato']
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 500
+        && (data.actionType == 'lead_form' || isSafeUrl(data.url))
+        && data.actionType in ['url', 'lead_form']
+        && isOptionalSafeImage(data, 'imageUrl', 160000)
+        && data.isFeatured is bool
+        && data.isActive is bool
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['name', 'contact', 'company', 'revenueRange', 'status', 'createdAt'])
+        && data.keys().hasOnly([
+          'name', 'contact', 'company', 'revenueRange', 'challenge',
+          'interest', 'status', 'utmSource', 'utmMedium', 'utmContent',
+          'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.contact is string && data.contact.size() >= 5 && data.contact.size() <= 120
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
+        && data.revenueRange in [
+          'Até R$ 50 mil/mês',
+          'R$ 50 mil a R$ 200 mil/mês',
+          'R$ 200 mil a R$ 1 milhão/mês',
+          'Acima de R$ 1 milhão/mês'
+        ]
+        && isOptionalBoundedString(data, 'challenge', 500)
+        && isOptionalBoundedString(data, 'interest', 80)
+        && data.status in ['new', 'contacted', 'qualified', 'archived']
+        && isOptionalBoundedString(data, 'utmSource', 80)
+        && isOptionalBoundedString(data, 'utmMedium', 80)
+        && isOptionalBoundedString(data, 'utmContent', 120)
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['type', 'label', 'utmSource', 'createdAt'])
+        && data.keys().hasOnly(['type', 'label', 'targetId', 'utmSource', 'utmMedium', 'createdAt'])
+        && data.type in ['page_view', 'cta_click', 'whatsapp_click', 'link_click', 'social_click']
+        && data.label is string && data.label.size() <= 100
+        && isOptionalBoundedString(data, 'targetId', 128)
+        && data.utmSource is string && data.utmSource.size() <= 80
+        && isOptionalBoundedString(data, 'utmMedium', 80)
+        && data.createdAt == request.time;
+    }
+
+    // --- /pages/{pageId} ---
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId);
+      allow list: if false;
+      allow create: if isValidId(pageId) && isValidBioPage(incoming()) && isAdmin();
+      allow update: if isValidId(pageId) && isValidBioPage(incoming()) && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'location', 'headline', 'bio',
+          'avatarUrl', 'coverUrl', 'logoUrl', 'brandName',
+          'showVerifiedBadge', 'themePreset', 'bgColor', 'surfaceColor',
+          'textColor', 'mutedColor', 'accentColor', 'accentTextColor',
+          'radiusStyle', 'primaryCtaLabel', 'primaryCtaSublabel',
+          'primaryCtaMode', 'primaryCtaUrl', 'whatsappNumber',
+          'whatsappEnabled', 'whatsappLabel', 'whatsappMessage',
+          'whatsappStyle', 'whatsappColor', 'whatsappTextColor',
+          'whatsappPosition', 'heroEyebrow', 'heroTopLine', 'heroHighlight',
+          'heroBottomLine', 'heroHandle', 'heroPhotoMode', 'heroPosition', 'heroImageUrl',
+          'heroPosX', 'heroPosY', 'heroZoom',
+          'metrics', 'socials', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+
+      // --- /pages/{pageId}/links/{linkId} ---
+      match /links/{linkId} {
+        allow get: if isValidId(pageId) && isValidId(linkId) && (existing().isActive == true || isAdmin());
+        allow list: if isValidId(pageId) && (resource.data.isActive == true || isAdmin());
+        allow create: if isValidId(pageId) && isValidId(linkId)
+          && isValidBioLink(incoming(), pageId)
+          && isAdmin()
+          && existsAfter(/databases/$(database)/documents/pages/$(pageId));
+        allow update: if isValidId(pageId) && isValidId(linkId)
+          && isValidBioLink(incoming(), pageId)
+          && isAdmin()
+          && incoming().pageId == existing().pageId
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subtitle', 'category', 'url', 'actionType',
+            'imageUrl', 'isFeatured', 'isActive', 'order', 'updatedAt'
+          ]);
+        allow delete: if isValidId(pageId) && isValidId(linkId) && isAdmin();
+      }
+    }
+
+    // --- /leads/{leadId} (PII Isolated: write-only for public, read/manage strictly Admin) ---
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isAdmin();
+      allow list: if isAdmin() && resource.data.status in ['new', 'contacted', 'qualified', 'archived'];
+      allow create: if isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time
+        && !('updatedAt' in incoming());
+      allow update: if isValidId(leadId)
+        && isValidLead(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isValidId(leadId) && isAdmin();
+    }
+
+    // --- /analyticsEvents/{eventId} (Anonymous engagement events; write-only public, read-only admin) ---
+    match /analyticsEvents/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin() && resource.data.type in ['page_view', 'cta_click', 'whatsapp_click', 'link_click', 'social_click'];
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming());
+      allow update, delete: if false;
+    }
+
+    // --- /admins/{adminId} ---
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerified() && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+  }
+}
