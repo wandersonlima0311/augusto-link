@@ -368,14 +368,19 @@ function AppContent() {
 
     if (!isAuthorizedAdmin && !demoMode) {
       return (
-        <div className="min-h-screen bg-[#090D19] text-slate-100 flex items-center justify-center p-6">
-          <div className="max-w-md w-full border border-white/10 rounded-2xl p-7 sm:p-8 bg-[#211A3C] space-y-6">
+        <div className="min-h-screen bg-[#090D19] text-[#FFF5EB] flex items-center justify-center">
+          <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[46%_54%] items-center lg:px-8">
+            <div className="relative w-full h-[44vh] sm:h-[50vh] lg:h-auto overflow-hidden lg:aspect-[1817/2272]">
+              <img src={config.heroImageUrl || '/anticrise.jpeg'} alt={config.heroImageUrl ? config.displayName : 'Nordeste Anti-Crise'} className="w-full h-full object-cover object-top lg:object-contain" style={{ maskImage: 'linear-gradient(to bottom, black 62%, transparent 100%)' }} />
+            </div>
+            <div className="flex items-center justify-center px-4 pb-10 lg:p-8 -mt-5 lg:mt-0 relative z-10">
+          <div className="max-w-md w-full border border-white/10 rounded-2xl p-6 sm:p-8 bg-[#101521] space-y-7 shadow-2xl">
             <div className="flex items-center justify-between">
               <VorpLogo
                 logoUrl={config.logoUrl}
                 brandName={config.brandName}
-                textColor="#F3F5F8"
-                accentColor={config.accentColor}
+                textColor="#FFF5EB"
+                accentColor="#FF772E"
                 size="sm"
               />
               <button
@@ -389,11 +394,11 @@ function AppContent() {
             </div>
 
             <div>
-              <h1 className="text-xl font-semibold tracking-tight mb-2 flex items-center gap-2">
-                <Lock className="w-5 h-5 text-blue-500 shrink-0" />
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-3 flex items-center gap-2">
+                <Lock className="w-5 h-5 text-[#FF772E] shrink-0" />
                 <span>Painel de gestão</span>
               </h1>
-              <p className="text-sm text-slate-400 leading-relaxed">
+              <p className="text-sm text-[#BEB8CF] leading-relaxed">
                 Entre com a conta Google autorizada ({ADMIN_EMAIL}) para editar fotos, cores, CTAs, botão do WhatsApp, links e acompanhar o Analytics.
               </p>
             </div>
@@ -415,7 +420,7 @@ function AppContent() {
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={authBusy}
-                className="w-full min-h-[46px] px-5 py-3 flex items-center justify-center gap-2 text-sm font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full min-h-[52px] px-5 py-3 flex items-center justify-center gap-2 text-sm font-semibold bg-gradient-to-b from-[#FF9C36] to-[#F56320] text-[#110D20] rounded-lg shadow-[0_10px_26px_-8px_#FF772E80] hover:opacity-90 vorp-focus transition-colors cursor-pointer disabled:opacity-60"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>{authBusy ? 'Conectando...' : user ? 'Trocar conta Google' : 'Entrar com Google'}</span>
@@ -428,6 +433,8 @@ function AppContent() {
               >
                 Testar editor em modo demonstração local
               </button>
+            </div>
+          </div>
             </div>
           </div>
         </div>
