@@ -30,7 +30,7 @@
 }
 
 .vorp-focus:focus-visible {
-  outline: 2px solid var(--vorp-accent, #2563eb);
+  outline: 2px solid var(--vorp-accent, #FF772E);
   outline-offset: 2px;
 }
 
@@ -49,5 +49,39 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (width < 768px) {
+  .bio-cover {
+    padding-top: 91vw;
+    background:
+      linear-gradient(to bottom, transparent 58%, var(--bio-bg) 93%) top center / 100% 125vw no-repeat,
+      url("/anticrise.jpeg") top center / 100% auto no-repeat;
+  }
+}
+
+@media (width >= 768px) {
+  .bio-cover > section:first-child {
+    max-width: 72rem;
+    margin-inline: auto;
+    grid-template-columns: 43% 57%;
+    align-items: center;
+  }
+
+  .bio-cover > section:first-child::before {
+    content: "";
+    align-self: stretch;
+    background: url("/anticrise.jpeg") center top / contain no-repeat;
+    mask-image: linear-gradient(to right, transparent, black 14% 82%, transparent),
+                linear-gradient(to bottom, black 70%, transparent 100%);
+    mask-composite: intersect;
+    aspect-ratio: 1817 / 2272;
+    width: 100%;
+  }
+
+  .bio-cover > section:first-child > div {
+    padding-block: 2rem;
+    padding-inline: clamp(1rem, 2vw, 2rem);
   }
 }

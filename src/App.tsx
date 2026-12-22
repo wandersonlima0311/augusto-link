@@ -21,7 +21,7 @@ import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
 import { trackEvent } from './lib/analytics';
 import { getUtmParams, sanitizeLinkForSave, sanitizePageForSave } from './lib/validation';
-import { ADMIN_EMAIL, DEFAULT_LINKS, DEFAULT_PAGE_CONFIG, PAGE_ID } from './data/defaults';
+import { VORP_COLORS, ADMIN_EMAIL, DEFAULT_LINKS, DEFAULT_PAGE_CONFIG, PAGE_ID } from './data/defaults';
 import { BioView } from './components/BioView';
 import { LeadModal } from './components/LeadModal';
 import { AdminPanel } from './components/AdminPanel';
@@ -35,6 +35,7 @@ function mergePageConfig(raw: Record<string, unknown>): BioPageConfig {
   return {
     ...DEFAULT_PAGE_CONFIG,
     ...raw,
+    ...(raw.themePreset === 'obsidian' && raw.accentColor === '#2563EB' && raw.bgColor === '#0A0D12' ? VORP_COLORS : {}),
     heroPosX: typeof raw.heroPosX === 'number' ? raw.heroPosX : DEFAULT_PAGE_CONFIG.heroPosX,
     heroPosY: typeof raw.heroPosY === 'number' ? raw.heroPosY : legacyPosY,
     heroZoom: typeof raw.heroZoom === 'number' ? raw.heroZoom : DEFAULT_PAGE_CONFIG.heroZoom,
@@ -359,7 +360,7 @@ function AppContent() {
   if (view === 'admin') {
     if (!authReady) {
       return (
-        <div className="min-h-screen bg-[#080B10] text-slate-300 flex items-center justify-center p-6 text-sm">
+        <div className="min-h-screen bg-[#090D19] text-slate-300 flex items-center justify-center p-6 text-sm">
           Verificando sessão...
         </div>
       );
@@ -367,8 +368,8 @@ function AppContent() {
 
     if (!isAuthorizedAdmin && !demoMode) {
       return (
-        <div className="min-h-screen bg-[#080B10] text-slate-100 flex items-center justify-center p-6">
-          <div className="max-w-md w-full border border-white/10 rounded-2xl p-7 sm:p-8 bg-[#0E131B] space-y-6">
+        <div className="min-h-screen bg-[#090D19] text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full border border-white/10 rounded-2xl p-7 sm:p-8 bg-[#211A3C] space-y-6">
             <div className="flex items-center justify-between">
               <VorpLogo
                 logoUrl={config.logoUrl}
