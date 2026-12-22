@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/gerenciar-pagina", "destination": "/index.html" }
+  ]
+}
