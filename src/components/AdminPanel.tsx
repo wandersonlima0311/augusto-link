@@ -509,7 +509,7 @@ export function AdminPanel({
                     </div>
                   ) : (
                     <div className="p-3 rounded-lg border border-dashed border-white/10 bg-white/[0.02] text-[11px] text-slate-400">
-                      Assim que você enviar a foto acima, o ajuste interativo (arrastar na horizontal/vertical e zoom) abrirá automaticamente aqui.
+                      Capa padrão Nordeste Anti-Crise ativa. Ao enviar uma nova imagem, o ajuste interativo abrirá automaticamente.
                     </div>
                   )}
 
@@ -1217,11 +1217,11 @@ export function AdminPanel({
               }`}
             >
               <BioView
-                config={draftConfig}
+                config={draftConfig.heroImageUrl ? draftConfig : { ...draftConfig, heroImageUrl: '/anticrise.jpeg' }}
                 links={draftLinks}
                 onOpenLeadForm={onOpenLeadPreview}
                 onTrackEvent={onTrackEvent}
-                onAdjustHeroPosition={handleAdjustHeroPosition}
+                onAdjustHeroPosition={draftConfig.heroImageUrl ? handleAdjustHeroPosition : undefined}
                 isPreview
                 previewDevice={previewDevice}
               />
