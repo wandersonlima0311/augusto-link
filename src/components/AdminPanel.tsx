@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { BioView, getWhatsappButtonStyle } from './BioView';
+import { VorpLogo } from './VorpLogo';
 import { AdminAnalyticsTab } from './AdminAnalyticsTab';
 import { HeroPositionEditor } from './HeroPositionEditor';
 import { ImageUploadField } from './ImageUploadField';
@@ -67,7 +68,7 @@ interface AdminPanelProps {
 }
 
 const INPUT_CLASS =
-  'w-full min-h-[40px] px-3 py-2 text-sm bg-[#0A0D12] text-slate-100 border border-white/12 rounded-lg focus:outline-none focus:border-blue-500 transition-colors';
+  'w-full min-h-[40px] px-3 py-2 text-sm bg-[#090D19] text-slate-100 border border-white/12 rounded-lg focus:outline-none focus:border-[#FF772E] transition-colors';
 
 const LABEL_CLASS = 'block text-xs font-medium text-slate-300 mb-1.5';
 
@@ -268,9 +269,9 @@ export function AdminPanel({
   const waPreviewStyle = getWhatsappButtonStyle(draftConfig, isLightColor(draftConfig.bgColor));
 
   return (
-    <div className="min-h-screen bg-[#080B10] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#090D19] text-[#FFF5EB] flex flex-col">
       {/* Top Studio Header */}
-      <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-white/10 bg-[#0D1117]/95 backdrop-blur-md flex items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 border-b border-white/10 bg-[#101521]/95 backdrop-blur-md flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
@@ -280,8 +281,8 @@ export function AdminPanel({
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Ver página</span>
           </button>
-          <span className="text-sm font-semibold tracking-tight truncate">
-            Editor — {draftConfig.brandName}
+          <span className="hidden sm:block min-w-0">
+            <VorpLogo logoUrl={draftConfig.logoUrl} brandName={draftConfig.brandName} textColor="#FFF5EB" accentColor="#FF772E" size="sm" />
           </span>
         </div>
 
@@ -310,7 +311,7 @@ export function AdminPanel({
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="min-h-[38px] px-4 inline-flex items-center gap-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-500 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
+            className="min-h-[38px] px-4 inline-flex items-center gap-1.5 text-xs font-semibold bg-[#FF772E] text-[#110D20] rounded-lg hover:bg-[#FF9C36] transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
           >
             {savedNotice ? (
               <>
@@ -348,7 +349,7 @@ export function AdminPanel({
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
         {/* Left: Controls */}
         <aside
-          className={`lg:col-span-5 xl:col-span-4 border-r border-white/10 bg-[#0D1117] flex flex-col min-h-0 ${
+          className={`lg:col-span-5 xl:col-span-4 min-w-0 border-r border-white/10 bg-[#101521] flex flex-col min-h-0 ${
             showMobilePreview ? 'hidden lg:flex' : 'flex'
           }`}
         >
@@ -367,7 +368,7 @@ export function AdminPanel({
                   onClick={() => setActiveTab(tab.id)}
                   className={`min-h-[42px] px-1.5 py-2 flex items-center justify-center gap-1.5 text-xs font-medium rounded-t-lg whitespace-nowrap cursor-pointer transition-colors border-b-2 ${
                     active
-                      ? 'text-white border-blue-500 bg-white/[0.04]'
+                      ? 'text-white border-[#FF772E] bg-white/[0.04]'
                       : 'text-slate-400 border-transparent hover:text-slate-200'
                   }`}
                 >
@@ -449,7 +450,7 @@ export function AdminPanel({
                       type="checkbox"
                       checked={draftConfig.showVerifiedBadge}
                       onChange={(e) => updateConfig('showVerifiedBadge', e.target.checked)}
-                      className="w-4 h-4 accent-blue-600 rounded cursor-pointer"
+                      className="w-4 h-4 accent-[#FF772E] rounded cursor-pointer"
                     />
                     <span>Exibir selo de perfil oficial ao lado do nome</span>
                   </label>
@@ -502,7 +503,7 @@ export function AdminPanel({
                         onClick={() => setHeroAdjustModalOpen(true)}
                         className="w-full min-h-[36px] px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg border border-white/12 text-slate-200 hover:bg-white/5 cursor-pointer transition-colors"
                       >
-                        <Maximize2 className="w-3.5 h-3.5 text-blue-400" />
+                        <Maximize2 className="w-3.5 h-3.5 text-[#FF9C62]" />
                         <span>Ajustar em tela ampliada</span>
                       </button>
                     </div>
@@ -527,7 +528,7 @@ export function AdminPanel({
                           onClick={() => updateConfig('heroPhotoMode', mode)}
                           className={`min-h-[36px] text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
                             draftConfig.heroPhotoMode === mode
-                              ? 'border-blue-500 bg-blue-500/15 text-white'
+                              ? 'border-[#FF772E] bg-[#FF772E]/15 text-white'
                               : 'border-white/10 text-slate-400 hover:text-slate-200'
                           }`}
                         >
@@ -560,7 +561,7 @@ export function AdminPanel({
                       <button
                         type="button"
                         onClick={addMetric}
-                        className="inline-flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs text-[#FF9C62] hover:text-[#FFB486] cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Adicionar</span>
@@ -613,7 +614,7 @@ export function AdminPanel({
                           onClick={() => applyPreset(preset)}
                           className={`p-3 text-left rounded-xl border transition-colors cursor-pointer ${
                             active
-                              ? 'border-blue-500 bg-blue-500/10'
+                              ? 'border-[#FF772E] bg-[#FF772E]/10'
                               : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05]'
                           }`}
                         >
@@ -654,7 +655,7 @@ export function AdminPanel({
                     ).map(([key, label]) => (
                       <label key={key} className="block">
                         <span className="block text-[11px] text-slate-400 mb-1.5">{label}</span>
-                        <div className="flex items-center gap-2 border border-white/12 rounded-lg p-1.5 bg-[#0A0D12]">
+                        <div className="flex items-center gap-2 border border-white/12 rounded-lg p-1.5 bg-[#090D19]">
                           <input
                             type="color"
                             value={draftConfig[key]}
@@ -690,7 +691,7 @@ export function AdminPanel({
                         onClick={() => updateConfig('radiusStyle', style)}
                         className={`min-h-[38px] text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
                           draftConfig.radiusStyle === style
-                            ? 'border-blue-500 bg-blue-500/15 text-white'
+                            ? 'border-[#FF772E] bg-[#FF772E]/15 text-white'
                             : 'border-white/10 text-slate-400 hover:text-slate-200'
                         }`}
                       >
@@ -744,7 +745,7 @@ export function AdminPanel({
                           onClick={() => updateConfig('primaryCtaMode', mode)}
                           className={`min-h-[38px] text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
                             draftConfig.primaryCtaMode === mode
-                              ? 'border-blue-500 bg-blue-500/15 text-white'
+                              ? 'border-[#FF772E] bg-[#FF772E]/15 text-white'
                               : 'border-white/10 text-slate-400 hover:text-slate-200'
                           }`}
                         >
@@ -855,7 +856,7 @@ export function AdminPanel({
                               onClick={() => updateConfig('whatsappStyle', style)}
                               className={`min-h-[36px] text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
                                 draftConfig.whatsappStyle === style
-                                  ? 'border-blue-500 bg-blue-500/15 text-white'
+                                  ? 'border-[#FF772E] bg-[#FF772E]/15 text-white'
                                   : 'border-white/10 text-slate-400 hover:text-slate-200'
                               }`}
                             >
@@ -881,7 +882,7 @@ export function AdminPanel({
                               onClick={() => updateConfig('whatsappPosition', pos)}
                               className={`min-h-[36px] text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
                                 draftConfig.whatsappPosition === pos
-                                  ? 'border-blue-500 bg-blue-500/15 text-white'
+                                  ? 'border-[#FF772E] bg-[#FF772E]/15 text-white'
                                   : 'border-white/10 text-slate-400 hover:text-slate-200'
                               }`}
                             >
@@ -916,7 +917,7 @@ export function AdminPanel({
                         <div className="grid grid-cols-2 gap-2.5">
                           <label className="block">
                             <span className="block text-[11px] text-slate-400 mb-1">Cor do botão</span>
-                            <div className="flex items-center gap-2 border border-white/12 rounded-lg p-1.5 bg-[#0A0D12]">
+                            <div className="flex items-center gap-2 border border-white/12 rounded-lg p-1.5 bg-[#090D19]">
                               <input
                                 type="color"
                                 value={draftConfig.whatsappColor}
@@ -935,7 +936,7 @@ export function AdminPanel({
 
                           <label className="block">
                             <span className="block text-[11px] text-slate-400 mb-1">Cor do texto (sólido)</span>
-                            <div className="flex items-center gap-2 border border-white/12 rounded-lg p-1.5 bg-[#0A0D12]">
+                            <div className="flex items-center gap-2 border border-white/12 rounded-lg p-1.5 bg-[#090D19]">
                               <input
                                 type="color"
                                 value={draftConfig.whatsappTextColor}
@@ -964,7 +965,7 @@ export function AdminPanel({
                     <button
                       type="button"
                       onClick={addLink}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-blue-400 hover:text-blue-300 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#FF9C62] hover:text-[#FFB486] cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Novo link</span>
@@ -1105,7 +1106,7 @@ export function AdminPanel({
                       <button
                         type="button"
                         onClick={addSocial}
-                        className="inline-flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs text-[#FF9C62] hover:text-[#FFB486] cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Adicionar</span>
@@ -1179,7 +1180,7 @@ export function AdminPanel({
         {/* Right: Live Preview */}
         <section
           aria-label="Pré-visualização em tempo real"
-          className={`lg:col-span-7 xl:col-span-8 bg-[#06080C] flex flex-col min-h-0 ${
+          className={`lg:col-span-7 xl:col-span-8 min-w-0 bg-[#090D19] flex flex-col min-h-0 ${
             showMobilePreview ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -1190,7 +1191,7 @@ export function AdminPanel({
                 type="button"
                 onClick={() => setPreviewDevice('mobile')}
                 className={`px-2.5 py-1 inline-flex items-center gap-1.5 text-xs font-medium rounded-md cursor-pointer transition-colors ${
-                  previewDevice === 'mobile' ? 'bg-white/12 text-white' : 'text-slate-400 hover:text-slate-200'
+                  previewDevice === 'mobile' ? 'bg-[#FF772E] text-[#110D20]' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Smartphone className="w-3.5 h-3.5" />
@@ -1237,7 +1238,7 @@ export function AdminPanel({
           aria-modal="true"
           aria-labelledby="hero-adjust-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0D1117] p-5 sm:p-6 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#101521] p-5 sm:p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="hero-adjust-title" className="text-base font-semibold text-white">
@@ -1270,7 +1271,7 @@ export function AdminPanel({
             <button
               type="button"
               onClick={() => setHeroAdjustModalOpen(false)}
-              className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer"
+              className="w-full min-h-[44px] px-4 py-2.5 text-sm font-semibold rounded-lg bg-[#FF772E] hover:bg-[#FF9C36] text-[#110D20] transition-colors cursor-pointer"
             >
               Concluir enquadramento
             </button>
