@@ -130,6 +130,7 @@ export function BioView({
 
   const cssVars = {
     '--vorp-accent': config.accentColor,
+    '--bio-bg': config.bgColor,
     backgroundColor: config.bgColor,
     color: config.textColor,
   } as CSSProperties;
@@ -148,7 +149,7 @@ export function BioView({
       style={cssVars}
     >
       {/* Main Layout */}
-      <main className="w-full pb-12 sm:pb-20">
+      <main className={`w-full pb-12 sm:pb-20 ${!isPreview && !config.heroImageUrl ? 'bio-cover' : ''}`}>
         {/* First Fold: Full-Bleed Responsive Hero + Mobile-First Identity & Conversion */}
         <section
           aria-label="Apresentação do executivo"
@@ -258,7 +259,7 @@ export function BioView({
                     showWhatsappBelow || isCompact ? 'w-full' : 'w-full sm:w-auto'
                   } min-h-[52px] px-6 py-3.5 inline-flex items-center justify-center gap-2.5 text-sm font-semibold ${radius.button} transition-all duration-150 hover:opacity-95 active:scale-[0.985] cursor-pointer vorp-focus`}
                   style={{
-                    backgroundColor: config.accentColor,
+                    background: config.themePreset === 'obsidian' && config.accentColor === '#FF772E' ? 'linear-gradient(175deg, #FF9C36, #F56320)' : config.accentColor,
                     color: config.accentTextColor,
                     boxShadow: `0 10px 26px -8px ${hexWithAlpha(config.accentColor, 0.5)}`,
                   }}
@@ -446,6 +447,7 @@ export function BioView({
                     >
                       <img
                         src={link.imageUrl}
+            style={link.imageUrl?.endsWith('/vorp-comercial.jpg') ? { objectPosition: '50% 36%' } : undefined}
                         alt={link.title}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
@@ -535,7 +537,7 @@ export function BioView({
               }}
               className={`w-full sm:w-auto min-h-[48px] px-5 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all hover:opacity-92 active:scale-[0.985] vorp-focus ${radius.button}`}
               style={{
-                backgroundColor: config.accentColor,
+                background: config.themePreset === 'obsidian' && config.accentColor === '#FF772E' ? 'linear-gradient(175deg, #FF9C36, #F56320)' : config.accentColor,
                 color: config.accentTextColor,
               }}
             >
@@ -623,6 +625,7 @@ function FeaturedLinkCard({
         <div className="relative w-full aspect-[16/9] overflow-hidden shrink-0">
           <img
             src={link.imageUrl}
+            style={link.imageUrl?.endsWith('/vorp-comercial.jpg') ? { objectPosition: '50% 36%' } : undefined}
             alt={link.title}
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
