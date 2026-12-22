@@ -6,9 +6,9 @@ export const ADMIN_EMAIL = 'pedro.castro@grupovorp.com';
 export const GENERATED_ASSETS = {
   avatar: '/src/assets/images/ceo_avatar_vorp_1797943458749.jpg',
   cover: '/src/assets/images/hero_cover_vorp_1797943460005.jpg',
-  scale: '/src/assets/images/card_scale_vorp_1797943459509.jpg',
-  ventures: '/src/assets/images/card_ventures_vorp_1797943461562.jpg',
-  recruiting: '/src/assets/images/card_recruiting_vorp_1797943460740.jpg',
+  scale: '/src/assets/images/vorp-treinamento.jpg',
+  ventures: '/src/assets/images/vorp-sunne.jpg',
+  recruiting: '/src/assets/images/vorp-comercial.jpg',
 } as const;
 
 export const IMAGE_PRESETS = {
@@ -18,29 +18,33 @@ export const IMAGE_PRESETS = {
   ],
   covers: [
     { label: 'Lounge executivo', url: GENERATED_ASSETS.cover },
-    { label: 'Sala de estratégia', url: GENERATED_ASSETS.scale },
-    { label: 'Fachada corporativa', url: GENERATED_ASSETS.ventures },
+    { label: 'Treinamento comercial', url: GENERATED_ASSETS.scale },
+    { label: 'Vorp e Sunne', url: GENERATED_ASSETS.ventures },
     { label: 'Sem capa', url: '' },
   ],
   cards: [
     { label: 'Estratégia & escala', url: GENERATED_ASSETS.scale },
-    { label: 'Torre ventures', url: GENERATED_ASSETS.ventures },
+    { label: 'Sócios da Sunne e Vorp', url: GENERATED_ASSETS.ventures },
     { label: 'Liderança & talentos', url: GENERATED_ASSETS.recruiting },
     { label: 'Sem imagem', url: '' },
   ],
 } as const;
 
+export const VORP_COLORS = {
+  bgColor: '#090D19',
+  surfaceColor: '#211A3C',
+  textColor: '#FFF5EB',
+  mutedColor: '#BEB8CF',
+  accentColor: '#FF772E',
+  accentTextColor: '#110D20',
+};
+
 export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'obsidian',
-    name: 'Vorp Obsidian',
-    description: 'Preto carbono e azul cobalto',
-    bgColor: '#0A0D12',
-    surfaceColor: '#121720',
-    textColor: '#F3F5F8',
-    mutedColor: '#94A3B8',
-    accentColor: '#2563EB',
-    accentTextColor: '#FFFFFF',
+    name: 'Grupo Vorp',
+    description: 'Azul profundo, roxo e laranja',
+    ...VORP_COLORS,
   },
   {
     id: 'navy',
@@ -89,12 +93,7 @@ export const DEFAULT_PAGE_CONFIG: BioPageConfig = {
   brandName: 'Grupo Vorp',
   showVerifiedBadge: true,
   themePreset: 'obsidian',
-  bgColor: '#0A0D12',
-  surfaceColor: '#121720',
-  textColor: '#F3F5F8',
-  mutedColor: '#94A3B8',
-  accentColor: '#2563EB',
-  accentTextColor: '#FFFFFF',
+  ...VORP_COLORS,
   radiusStyle: 'balanced',
   primaryCtaLabel: 'Solicitar diagnóstico comercial',
   primaryCtaSublabel: 'Avaliação direta do seu funil e estrutura de vendas com nosso time.',
@@ -122,7 +121,7 @@ export const DEFAULT_PAGE_CONFIG: BioPageConfig = {
   metrics: [
     { id: 'm1', value: '600+', label: 'empresas atendidas' },
     { id: 'm2', value: '20+', label: 'estados com atuação' },
-    { id: 'm3', value: 'R$ 180M+', label: 'em receita acelerada' },
+    { id: 'm3', value: '+400MM', label: 'em faturamento gerado' },
   ],
   socials: [
     { id: 's1', platform: 'instagram', label: 'Instagram', url: 'https://instagram.com' },
