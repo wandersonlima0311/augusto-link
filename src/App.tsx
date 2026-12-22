@@ -369,11 +369,19 @@ function AppContent() {
     if (!isAuthorizedAdmin && !demoMode) {
       return (
         <div className="min-h-screen bg-[#090D19] text-[#FFF5EB] flex items-center justify-center">
-          <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-[46%_54%] items-center lg:px-8">
-            <div className="relative w-full h-[44vh] sm:h-[50vh] lg:h-auto overflow-hidden lg:aspect-[1817/2272]">
-              <img src={config.heroImageUrl || '/anticrise.jpeg'} alt={config.heroImageUrl ? config.displayName : 'Nordeste Anti-Crise'} className="w-full h-full object-cover object-top lg:object-contain" style={{ maskImage: 'linear-gradient(to bottom, black 62%, transparent 100%)' }} />
+          <div className="w-full max-w-[1440px] grid grid-cols-1 lg:grid-cols-[54%_46%] items-center lg:px-4">
+            <div className="relative w-full h-[53vh] sm:h-[60vh] lg:h-auto lg:max-h-[96vh] overflow-hidden lg:aspect-[1817/2272]">
+              <img
+                src={config.heroImageUrl || '/anticrise.jpeg'}
+                alt={config.heroImageUrl ? config.displayName : 'Nordeste Anti-Crise'}
+                className="block w-full h-full object-cover object-top"
+                style={{
+                  maskImage: 'linear-gradient(to right, transparent 0%, rgba(0,0,0,.55) 7%, black 18%, black 82%, rgba(0,0,0,.55) 93%, transparent 100%), linear-gradient(to bottom, transparent 0%, black 12%, black 65%, rgba(0,0,0,.72) 76%, rgba(0,0,0,.25) 89%, transparent 100%)',
+                  maskComposite: 'intersect',
+                }}
+              />
             </div>
-            <div className="flex items-center justify-center px-4 pb-10 lg:p-8 -mt-5 lg:mt-0 relative z-10">
+            <div className="flex items-center justify-center px-4 pb-10 lg:p-6 -mt-12 lg:mt-0 relative z-10">
           <div className="max-w-md w-full border border-white/10 rounded-2xl p-6 sm:p-8 bg-[#101521] space-y-7 shadow-2xl">
             <div className="flex items-center justify-between">
               <VorpLogo
