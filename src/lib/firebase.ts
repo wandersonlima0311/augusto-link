@@ -2,12 +2,14 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { ADMIN_DOMAIN } from './adminAccess';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+// hd guides Google's account selector; the ID token and Firestore rules enforce access.
+googleProvider.setCustomParameters({ prompt: 'select_account', hd: ADMIN_DOMAIN });
 
 export enum OperationType {
   CREATE = 'create',

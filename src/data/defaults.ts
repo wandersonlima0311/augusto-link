@@ -1,7 +1,6 @@
 import type { BioLinkItem, BioPageConfig, ThemePreset } from '../types';
 
 export const PAGE_ID = 'main';
-export const ADMIN_EMAIL = 'pedro.castro@grupovorp.com';
 
 export const GENERATED_ASSETS = {
   avatar: '/src/assets/images/ceo_avatar_vorp_1797943458749.jpg',

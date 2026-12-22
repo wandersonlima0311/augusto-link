@@ -281,10 +281,10 @@ export function SmartDateFilter({
           type="button"
           onClick={handleOpenToggle}
           aria-expanded={open}
-          className="flex-1 min-h-[36px] px-3 py-1.5 inline-flex items-center justify-between gap-2 text-xs font-medium rounded-lg border border-white/12 bg-[#0A0D12] text-slate-100 hover:border-white/25 transition-colors cursor-pointer"
+          className="flex-1 min-h-[36px] px-3 py-1.5 inline-flex items-center justify-between gap-2 text-xs font-medium rounded-lg border border-white/12 bg-[#090D19] text-slate-100 hover:border-white/25 transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2 min-w-0">
-            <Calendar className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <Calendar className="w-3.5 h-3.5 text-[#FF9C62] shrink-0" />
             <span className="truncate">{value.label}</span>
           </span>
           <ChevronDown
@@ -326,7 +326,7 @@ export function SmartDateFilter({
               type="checkbox"
               checked={compareEnabled}
               onChange={(e) => onCompareChange(e.target.checked)}
-              className="w-3.5 h-3.5 accent-blue-600 rounded cursor-pointer"
+              className="w-3.5 h-3.5 accent-[#FF772E] rounded cursor-pointer"
             />
             <span>Comparar</span>
           </label>
@@ -352,7 +352,7 @@ export function SmartDateFilter({
                     onClick={() => handleSelectPreset(opt.key)}
                     className={`min-h-[34px] px-2.5 text-left text-xs font-medium rounded-lg transition-colors cursor-pointer ${
                       active
-                        ? 'bg-blue-600 text-white'
+                        ? 'bg-[#FF772E] text-[#110D20]'
                         : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.09] hover:text-white'
                     }`}
                   >
@@ -376,7 +376,7 @@ export function SmartDateFilter({
                     setFromStr(e.target.value);
                     setDateError('');
                   }}
-                  className="w-full min-h-[36px] px-2 text-xs bg-[#0A0D12] text-slate-100 border border-white/12 rounded-lg focus:outline-none focus:border-blue-500 tabular-nums scheme-dark"
+                  className="w-full min-h-[36px] px-2 text-xs bg-[#090D19] text-slate-100 border border-white/12 rounded-lg focus:outline-none focus:border-[#FF772E] tabular-nums scheme-dark"
                 />
               </label>
               <label className="block">
@@ -389,7 +389,7 @@ export function SmartDateFilter({
                     setToStr(e.target.value);
                     setDateError('');
                   }}
-                  className="w-full min-h-[36px] px-2 text-xs bg-[#0A0D12] text-slate-100 border border-white/12 rounded-lg focus:outline-none focus:border-blue-500 tabular-nums scheme-dark"
+                  className="w-full min-h-[36px] px-2 text-xs bg-[#090D19] text-slate-100 border border-white/12 rounded-lg focus:outline-none focus:border-[#FF772E] tabular-nums scheme-dark"
                 />
               </label>
             </div>
@@ -403,7 +403,7 @@ export function SmartDateFilter({
             <button
               type="button"
               onClick={handleApplyCustom}
-              className="w-full min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-500 transition-colors cursor-pointer"
+              className="w-full min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#FF772E] text-[#110D20] hover:bg-[#FF9C36] transition-colors cursor-pointer"
             >
               Aplicar intervalo
             </button>

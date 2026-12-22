@@ -236,7 +236,7 @@ export function EditorialHero({
 
       {interactive && !dragging && (
         <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-sm border border-white/15 flex items-center gap-1.5 text-[11px] font-medium text-slate-100 opacity-85 group-hover:opacity-100 transition-opacity">
-          <Move className="w-3 h-3 text-blue-400 shrink-0" />
+          <Move className="w-3 h-3 text-[#FF9C62] shrink-0" />
           <span>Arraste para posicionar</span>
         </div>
       )}

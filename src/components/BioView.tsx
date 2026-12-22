@@ -25,7 +25,6 @@ interface BioViewProps {
   onTrackEvent?: (type: AnalyticsEventType, label: string, targetId?: string) => void;
   onAdjustHeroPosition?: (patch: { heroPosX?: number; heroPosY?: number; heroZoom?: number }) => void;
   isPreview?: boolean;
-  previewDevice?: 'mobile' | 'desktop';
 }
 
 export function getWhatsappButtonStyle(config: BioPageConfig, isLightSurface: boolean): CSSProperties {
@@ -59,7 +58,6 @@ export function BioView({
   onTrackEvent,
   onAdjustHeroPosition,
   isPreview = false,
-  previewDevice = 'desktop',
 }: BioViewProps) {
   const [activeCategory, setActiveCategory] = useState<string>('Todos');
 
@@ -84,8 +82,6 @@ export function BioView({
 
   const featuredLinks = filteredLinks.filter((l) => l.isFeatured);
   const listLinks = filteredLinks.filter((l) => !l.isFeatured);
-
-  const isCompact = isPreview && previewDevice === 'mobile';
 
   const whatsappUrl =
     config.whatsappEnabled && config.whatsappNumber
@@ -141,30 +137,25 @@ export function BioView({
 
   return (
     <div
-      className={
-        isPreview
-          ? 'relative min-h-full w-full overflow-x-clip'
-          : 'relative min-h-screen w-full overflow-x-clip'
-      }
+      className="relative min-h-screen w-full overflow-x-clip"
       style={cssVars}
     >
       {/* Main Layout */}
-      <main className={`w-full pb-12 sm:pb-20 ${!isPreview && !config.heroImageUrl ? 'bio-cover' : ''}`}>
+      <main className={`w-full pb-12 sm:pb-20 ${!config.heroImageUrl ? 'bio-cover' : ''}`}>
         {/* First Fold: Full-Bleed Responsive Hero + Mobile-First Identity & Conversion */}
         <section
           aria-label="Apresentação do executivo"
           className={`w-full mb-10 sm:mb-14 ${
-            isCompact || (!config.heroImageUrl && !isPreview)
+            !config.heroImageUrl
               ? 'grid grid-cols-1'
               : 'grid grid-cols-1 lg:grid-cols-12 items-center'
           }`}
         >
           {/* Hero Image Column — edge-to-edge on mobile/tablet, flush left on desktop */}
-          {(config.heroImageUrl || isPreview) && (
-            <div className={isCompact ? 'w-full' : 'w-full lg:col-span-6'}>
+          {config.heroImageUrl && (
+            <div className="w-full lg:col-span-6">
               <EditorialHero
                 config={config}
-                isCompact={isCompact}
                 isPreview={isPreview}
                 onAdjustPosition={onAdjustHeroPosition}
               />
@@ -174,9 +165,7 @@ export function BioView({
           {/* Identity & Direct Conversion Column */}
           <div
             className={
-              isCompact
-                ? `px-4 ${config.heroImageUrl ? '-mt-9 relative z-10' : 'pt-7'} text-center`
-                : !config.heroImageUrl && !isPreview
+              !config.heroImageUrl
                 ? 'px-4 sm:px-8 pt-9 sm:pt-14 max-w-xl mx-auto w-full text-center'
                 : `px-4 sm:px-8 lg:pl-10 lg:pr-12 xl:pr-20 lg:col-span-6 lg:max-w-2xl text-center lg:text-left ${
                     config.heroImageUrl ? '-mt-10 sm:-mt-12 lg:mt-0 relative z-10' : 'pt-8 lg:py-10'
@@ -185,15 +174,13 @@ export function BioView({
           >
             <div
               className={`flex items-center gap-1.5 mb-1 ${
-                isCompact || !config.heroImageUrl
+                !config.heroImageUrl
                   ? 'justify-center'
                   : 'justify-center lg:justify-start'
               }`}
             >
               <h1
-                className={`font-semibold tracking-tight ${
-                  isCompact ? 'text-2xl' : 'text-[26px] sm:text-3xl'
-                }`}
+                className={`font-semibold tracking-tight text-[26px] sm:text-3xl`}
                 style={{ color: config.textColor }}
               >
                 {config.displayName}
@@ -226,9 +213,7 @@ export function BioView({
             </p>
 
             <p
-              className={`font-semibold tracking-tight leading-[1.25] mb-3 mx-auto lg:mx-0 max-w-[32ch] ${
-                isCompact ? 'text-lg' : 'text-[21px] sm:text-2xl'
-              }`}
+              className={`font-semibold tracking-tight leading-[1.25] mb-3 mx-auto lg:mx-0 max-w-[32ch] text-[21px] sm:text-2xl`}
               style={{ color: config.textColor, fontFamily: 'var(--font-display)' }}
             >
               {config.headline}
@@ -247,7 +232,7 @@ export function BioView({
             <div className="mb-6">
               <div
                 className={`flex gap-2.5 ${
-                  showWhatsappBelow || isCompact
+                  showWhatsappBelow
                     ? 'flex-col'
                     : 'flex-col sm:flex-row sm:flex-wrap sm:justify-center lg:justify-start'
                 }`}
@@ -256,7 +241,7 @@ export function BioView({
                   type="button"
                   onClick={handlePrimaryCta}
                   className={`${
-                    showWhatsappBelow || isCompact ? 'w-full' : 'w-full sm:w-auto'
+                    showWhatsappBelow ? 'w-full' : 'w-full sm:w-auto'
                   } min-h-[52px] px-6 py-3.5 inline-flex items-center justify-center gap-2.5 text-sm font-semibold ${radius.button} transition-all duration-150 hover:opacity-95 active:scale-[0.985] cursor-pointer vorp-focus`}
                   style={{
                     background: config.themePreset === 'obsidian' && config.accentColor === '#FF772E' ? 'linear-gradient(175deg, #FF9C36, #F56320)' : config.accentColor,
@@ -275,7 +260,7 @@ export function BioView({
                     rel="noopener noreferrer"
                     onClick={handleWhatsappClick}
                     className={`${
-                      showWhatsappBelow || isCompact ? 'w-full' : 'w-full sm:w-auto'
+                      showWhatsappBelow ? 'w-full' : 'w-full sm:w-auto'
                     } min-h-[52px] px-5 py-3.5 inline-flex items-center justify-center gap-2 text-sm font-semibold ${radius.button} transition-all duration-150 hover:opacity-90 active:scale-[0.985] vorp-focus`}
                     style={whatsappBtnStyle}
                   >
@@ -329,9 +314,7 @@ export function BioView({
                 {config.metrics.slice(0, 3).map((metric) => (
                   <div key={metric.id} className="min-w-0">
                     <div
-                      className={`font-semibold tabular-nums tracking-tight ${
-                        isCompact ? 'text-lg' : 'text-lg sm:text-2xl'
-                      }`}
+                      className={`font-semibold tabular-nums tracking-tight text-lg sm:text-2xl`}
                       style={{ fontFamily: 'var(--font-mono)', color: config.textColor }}
                     >
                       {metric.value}
@@ -352,7 +335,7 @@ export function BioView({
         {/* Customer Journey CTA Cards & Solutions */}
         <section
           aria-label="Soluções e links"
-          className={`mx-auto px-4 sm:px-8 pt-8 sm:pt-10 ${isCompact ? 'max-w-full' : 'max-w-6xl'}`}
+          className={`mx-auto px-4 sm:px-8 pt-8 sm:pt-10 max-w-6xl`}
           style={{ borderTop: `1px solid ${borderColor}` }}
         >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5 sm:mb-6">
@@ -401,9 +384,7 @@ export function BioView({
           {/* Featured Visual CTA Cards */}
           {featuredLinks.length > 0 && (
             <div
-              className={`grid gap-4 mb-4 sm:mb-5 ${
-                isCompact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
-              }`}
+              className={`grid gap-4 mb-4 sm:mb-5 grid-cols-1 sm:grid-cols-2`}
             >
               {featuredLinks.map((link) => (
                 <FeaturedLinkCard
@@ -422,9 +403,7 @@ export function BioView({
           {/* Elevated Mobile-First CTA Rows */}
           {listLinks.length > 0 && (
             <div
-              className={`grid gap-3 ${
-                isCompact ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'
-              }`}
+              className={`grid gap-3 grid-cols-1 md:grid-cols-2`}
             >
               {listLinks.map((link) => (
                 <button
@@ -554,9 +533,7 @@ export function BioView({
         style={{ borderTop: `1px solid ${borderColor}` }}
       >
         <div
-          className={`mx-auto px-4 sm:px-8 py-6 flex items-center justify-center text-xs text-center ${
-            isCompact ? 'max-w-full' : 'max-w-6xl'
-          }`}
+          className={`mx-auto px-4 sm:px-8 py-6 flex items-center justify-center text-xs text-center max-w-6xl`}
           style={{ color: config.mutedColor }}
         >
           <span>
@@ -573,15 +550,11 @@ export function BioView({
           rel="noopener noreferrer"
           onClick={handleWhatsappClick}
           aria-label={config.whatsappLabel || 'Chamar no WhatsApp'}
-          className={`${
-            isPreview
-              ? 'sticky float-right mr-4 mb-4 bottom-4'
-              : 'fixed right-4 bottom-4 sm:right-5 sm:bottom-5'
-          } z-40 min-h-[52px] min-w-[52px] px-3.5 sm:px-4 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold shadow-xl transition-transform duration-150 hover:scale-[1.03] active:scale-[0.98] rounded-full vorp-focus`}
+          className={`fixed right-4 bottom-4 sm:right-5 sm:bottom-5 z-40 min-h-[52px] min-w-[52px] px-3.5 sm:px-4 py-3 inline-flex items-center justify-center gap-2 text-sm font-semibold shadow-xl transition-transform duration-150 hover:scale-[1.03] active:scale-[0.98] rounded-full vorp-focus`}
           style={whatsappBtnStyle}
         >
           <MessageCircle className="w-5 h-5 shrink-0" />
-          <span className={isCompact ? 'hidden' : 'hidden sm:inline whitespace-nowrap'}>
+          <span className="hidden sm:inline whitespace-nowrap">
             {config.whatsappLabel || 'WhatsApp'}
           </span>
         </a>

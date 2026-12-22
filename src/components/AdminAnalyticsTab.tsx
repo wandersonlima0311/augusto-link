@@ -36,7 +36,7 @@ const STATUS_LABELS: Record<LeadStatus, string> = {
 };
 
 const STATUS_TEXT_COLORS: Record<LeadStatus, string> = {
-  new: 'text-blue-400',
+  new: 'text-[#FF9C62]',
   contacted: 'text-amber-400',
   qualified: 'text-emerald-400',
   archived: 'text-slate-400',
@@ -381,7 +381,7 @@ export function AdminAnalyticsTab({
         <div className="space-y-2.5">
           {[
             { label: 'Visitas', value: stats.views, color: '#64748B' },
-            { label: 'Cliques em links e CTAs', value: stats.totalClicks, color: '#2563EB' },
+            { label: 'Cliques em links e CTAs', value: stats.totalClicks, color: '#FF772E' },
             { label: 'Contatos enviados', value: stats.leadCount, color: '#10B981' },
           ].map((step) => {
             const pct = Math.max(step.value > 0 ? 6 : 0, Math.round((step.value / maxFunnel) * 100));
@@ -427,7 +427,7 @@ export function AdminAnalyticsTab({
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-blue-500 transition-all duration-300"
+                      className="h-full rounded-full bg-[#FF772E] transition-all duration-300"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -506,7 +506,7 @@ export function AdminAnalyticsTab({
                     type="button"
                     onClick={() => setLeadFilter(key)}
                     className={`min-h-[30px] px-2.5 text-[11px] font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      active ? 'bg-blue-600 text-white' : 'bg-white/5 text-slate-400 hover:text-slate-200'
+                      active ? 'bg-[#FF772E] text-[#110D20]' : 'bg-white/5 text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {label}
@@ -565,7 +565,7 @@ export function AdminAnalyticsTab({
                             value={lead.status}
                             disabled={busyId === lead.id}
                             onChange={(e) => handleStatusChange(lead, e.target.value as LeadStatus)}
-                            className="min-h-[30px] px-2 text-[11px] bg-[#0A0D12] text-slate-200 border border-white/15 rounded-md cursor-pointer"
+                            className="min-h-[30px] px-2 text-[11px] bg-[#090D19] text-slate-200 border border-white/15 rounded-md cursor-pointer"
                           >
                             {(Object.keys(STATUS_LABELS) as LeadStatus[]).map((s) => (
                               <option key={s} value={s}>

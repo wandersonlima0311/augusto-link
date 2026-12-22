@@ -147,7 +147,7 @@ export function HeroPositionEditor({
         aria-label="Área interativa para arrastar a imagem horizontalmente e verticalmente"
         className={`relative w-full aspect-[4/5] max-w-[300px] mx-auto overflow-hidden rounded-xl border touch-none select-none transition-colors ${
           dragging
-            ? 'border-blue-500 cursor-grabbing'
+            ? 'border-[#FF772E] cursor-grabbing'
             : 'border-white/15 hover:border-white/30 cursor-grab'
         }`}
         style={{ backgroundColor: bgColor }}
@@ -208,7 +208,7 @@ export function HeroPositionEditor({
         {/* Quiet drag hint */}
         {!dragging && (
           <div className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md bg-black/65 backdrop-blur-sm border border-white/15 flex items-center gap-1.5 text-[11px] font-medium text-slate-100 whitespace-nowrap">
-            <Move className="w-3 h-3 text-blue-400 shrink-0" />
+            <Move className="w-3 h-3 text-[#FF9C62] shrink-0" />
             <span>Arraste para ajustar</span>
           </div>
         )}
@@ -221,7 +221,7 @@ export function HeroPositionEditor({
             type="button"
             onClick={() => onChange({ heroZoom: clamp(Math.round((zoom - 0.1) * 100) / 100, 1, 2.5) })}
             aria-label="Diminuir zoom"
-            className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg border border-white/12 bg-[#0A0D12] text-slate-300 hover:text-white cursor-pointer"
+            className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg border border-white/12 bg-[#090D19] text-slate-300 hover:text-white cursor-pointer"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -234,14 +234,14 @@ export function HeroPositionEditor({
             value={zoom}
             aria-label="Zoom da foto"
             onChange={(e) => onChange({ heroZoom: Number(e.target.value) })}
-            className="flex-1 accent-blue-500 cursor-pointer"
+            className="flex-1 accent-[#FF772E] cursor-pointer"
           />
 
           <button
             type="button"
             onClick={() => onChange({ heroZoom: clamp(Math.round((zoom + 0.1) * 100) / 100, 1, 2.5) })}
             aria-label="Aumentar zoom"
-            className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg border border-white/12 bg-[#0A0D12] text-slate-300 hover:text-white cursor-pointer"
+            className="min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg border border-white/12 bg-[#090D19] text-slate-300 hover:text-white cursor-pointer"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -253,7 +253,7 @@ export function HeroPositionEditor({
             onClick={() => onChange({ heroPosY: 0 })}
             className={`min-h-[32px] text-[11px] font-medium rounded-lg border cursor-pointer transition-colors ${
               posY <= 15
-                ? 'border-blue-500 bg-blue-500/15 text-white'
+                ? 'border-[#FF772E] bg-[#FF772E]/15 text-white'
                 : 'border-white/10 text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -264,7 +264,7 @@ export function HeroPositionEditor({
             onClick={() => onChange({ heroPosX: 50, heroPosY: 50 })}
             className={`min-h-[32px] text-[11px] font-medium rounded-lg border cursor-pointer transition-colors ${
               posY > 15 && posY < 85 && Math.abs(posX - 50) <= 10
-                ? 'border-blue-500 bg-blue-500/15 text-white'
+                ? 'border-[#FF772E] bg-[#FF772E]/15 text-white'
                 : 'border-white/10 text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -275,7 +275,7 @@ export function HeroPositionEditor({
             onClick={() => onChange({ heroPosY: 100 })}
             className={`min-h-[32px] text-[11px] font-medium rounded-lg border cursor-pointer transition-colors ${
               posY >= 85
-                ? 'border-blue-500 bg-blue-500/15 text-white'
+                ? 'border-[#FF772E] bg-[#FF772E]/15 text-white'
                 : 'border-white/10 text-slate-400 hover:text-slate-200'
             }`}
           >

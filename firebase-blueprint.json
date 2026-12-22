@@ -415,7 +415,7 @@
     },
     "AdminUser": {
       "title": "AdminUser",
-      "description": "Registro opcional de administradores adicionais autorizados.",
+      "description": "Registro legado de administradores, sem efeito sobre autorização.",
       "type": "object",
       "properties": {
         "email": {
@@ -448,7 +448,7 @@
     },
     "/admins/{adminId}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Lista confiável de UIDs administradores adicionais."
+      "description": "Coleção legada sem acesso pelo cliente; a lista fixa de três e-mails corporativos Google verificados controla a autorização."
     }
   }
 }

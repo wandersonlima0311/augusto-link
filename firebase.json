@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-remixgrupovorpbi-e23c4186-60eb-47e4-bf8f-a7aaf52fd373",
+      "rules": "firestore.rules"
+    }
+  ]
+}
