@@ -106,51 +106,19 @@ service cloud.firestore {
           'heroPosX', 'heroPosY', 'heroZoom',
           'metrics', 'socials', 'updatedAt', 'updatedBy'
         ])
-        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
-        && data.role is string && data.role.size() >= 1 && data.role.size() <= 100
-        && isOptionalBoundedString(data, 'location', 80)
-        && data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 160
-        && isOptionalBoundedString(data, 'bio', 400)
+        && data.displayName is string && data.displayName.size() <= 80
+        && data.role is string && data.role.size() <= 100
+        && data.headline is string && data.headline.size() <= 160
+        && data.brandName is string && data.brandName.size() <= 60
+        && data.primaryCtaLabel is string && data.primaryCtaLabel.size() <= 60
+        && data.primaryCtaMode in ['lead_form', 'url']
+        && isOptionalSafeUrl(data, 'primaryCtaUrl')
         && isOptionalSafeImage(data, 'avatarUrl', 100000)
         && isOptionalSafeImage(data, 'coverUrl', 240000)
         && isOptionalSafeImage(data, 'logoUrl', 100000)
-        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60
-        && (!('showVerifiedBadge' in data) || data.showVerifiedBadge is bool)
-        && data.themePreset in ['obsidian', 'navy', 'emerald', 'editorial']
-        && isHexColor(data.bgColor)
-        && isHexColor(data.surfaceColor)
-        && isHexColor(data.textColor)
-        && isHexColor(data.mutedColor)
-        && isHexColor(data.accentColor)
-        && isHexColor(data.accentTextColor)
-        && data.radiusStyle in ['sharp', 'balanced', 'soft']
-        && data.primaryCtaLabel is string && data.primaryCtaLabel.size() >= 1 && data.primaryCtaLabel.size() <= 60
-        && isOptionalBoundedString(data, 'primaryCtaSublabel', 120)
-        && data.primaryCtaMode in ['lead_form', 'url']
-        && isOptionalSafeUrl(data, 'primaryCtaUrl')
-        && isOptionalBoundedString(data, 'whatsappNumber', 24)
-        && (!('whatsappEnabled' in data) || data.whatsappEnabled is bool)
-        && isOptionalBoundedString(data, 'whatsappLabel', 60)
-        && isOptionalBoundedString(data, 'whatsappMessage', 300)
-        && (!('whatsappStyle' in data) || data.whatsappStyle in ['solid', 'outline', 'soft'])
-        && isOptionalHexColor(data, 'whatsappColor')
-        && isOptionalHexColor(data, 'whatsappTextColor')
-        && (!('whatsappPosition' in data) || data.whatsappPosition in ['inline', 'below', 'floating'])
-        && isOptionalBoundedString(data, 'heroEyebrow', 50)
-        && isOptionalBoundedString(data, 'heroTopLine', 60)
-        && isOptionalBoundedString(data, 'heroHighlight', 60)
-        && isOptionalBoundedString(data, 'heroBottomLine', 60)
-        && isOptionalBoundedString(data, 'heroHandle', 50)
-        && (!('heroPhotoMode' in data) || data.heroPhotoMode in ['blend', 'cutout'])
-        && (!('heroPosition' in data) || data.heroPosition in ['top', 'center', 'bottom'])
         && isOptionalSafeImage(data, 'heroImageUrl', 240000)
-        && isOptionalBoundedNumber(data, 'heroPosX', 0, 100)
-        && isOptionalBoundedNumber(data, 'heroPosY', 0, 100)
-        && isOptionalBoundedNumber(data, 'heroZoom', 1, 2.5)
-        && (!('metrics' in data) || (data.metrics is list && data.metrics.size() <= 4 && (data.metrics.size() == 0 || data.metrics[0] is map)))
-        && (!('socials' in data) || (data.socials is list && data.socials.size() <= 8 && (data.socials.size() == 0 || data.socials[0] is map)))
-        && data.updatedAt == request.time
-        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+        && data.updatedAt is timestamp
+        && data.updatedBy == request.auth.uid;
     }
 
     function isValidBioLink(data, expectedPageId) {
@@ -162,18 +130,15 @@ service cloud.firestore {
           'pageId', 'title', 'subtitle', 'category', 'url',
           'actionType', 'imageUrl', 'isFeatured', 'isActive', 'order', 'updatedAt'
         ])
-        && isValidId(data.pageId) && data.pageId == expectedPageId
-        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
-        && isOptionalBoundedString(data, 'subtitle', 160)
-        && data.category in ['Diagnóstico', 'Escala', 'Talentos', 'Ventures', 'Conteúdo', 'Contato']
-        && data.url is string && data.url.size() >= 1 && data.url.size() <= 500
+        && data.pageId == expectedPageId
+        && data.title is string && data.title.size() <= 80
+        && data.url is string && data.url.size() <= 500
         && (data.actionType == 'lead_form' || isSafeUrl(data.url))
         && data.actionType in ['url', 'lead_form']
         && isOptionalSafeImage(data, 'imageUrl', 160000)
-        && data.isFeatured is bool
-        && data.isActive is bool
+        && data.isFeatured is bool && data.isActive is bool
         && data.order is number && data.order >= 0 && data.order <= 1000
-        && data.updatedAt == request.time;
+        && data.updatedAt is timestamp;
     }
 
     function isValidLead(data) {
@@ -218,21 +183,7 @@ service cloud.firestore {
       allow get: if pageId == 'main';
       allow list: if false;
       allow create: if pageId == 'main' && isValidBioPage(incoming()) && isAdmin();
-      allow update: if pageId == 'main' && isValidBioPage(incoming()) && isAdmin()
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName', 'role', 'location', 'headline', 'bio',
-          'avatarUrl', 'coverUrl', 'logoUrl', 'brandName',
-          'showVerifiedBadge', 'themePreset', 'bgColor', 'surfaceColor',
-          'textColor', 'mutedColor', 'accentColor', 'accentTextColor',
-          'radiusStyle', 'primaryCtaLabel', 'primaryCtaSublabel',
-          'primaryCtaMode', 'primaryCtaUrl', 'whatsappNumber',
-          'whatsappEnabled', 'whatsappLabel', 'whatsappMessage',
-          'whatsappStyle', 'whatsappColor', 'whatsappTextColor',
-          'whatsappPosition', 'heroEyebrow', 'heroTopLine', 'heroHighlight',
-          'heroBottomLine', 'heroHandle', 'heroPhotoMode', 'heroPosition', 'heroImageUrl',
-          'heroPosX', 'heroPosY', 'heroZoom',
-          'metrics', 'socials', 'updatedAt', 'updatedBy'
-        ]);
+      allow update: if pageId == 'main' && isAdmin() && isValidBioPage(incoming());
       allow delete: if false;
 
       // --- /pages/{pageId}/links/{linkId} ---
@@ -241,16 +192,11 @@ service cloud.firestore {
         allow list: if pageId == 'main' && (resource.data.isActive == true || isAdmin());
         allow create: if pageId == 'main' && isValidId(linkId)
           && isValidBioLink(incoming(), pageId)
-          && isAdmin()
-          && existsAfter(/databases/$(database)/documents/pages/$(pageId));
+          && isAdmin();
         allow update: if pageId == 'main' && isValidId(linkId)
           && isValidBioLink(incoming(), pageId)
           && isAdmin()
-          && incoming().pageId == existing().pageId
-          && incoming().diff(existing()).affectedKeys().hasOnly([
-            'title', 'subtitle', 'category', 'url', 'actionType',
-            'imageUrl', 'isFeatured', 'isActive', 'order', 'updatedAt'
-          ]);
+          && incoming().pageId == pageId;
         allow delete: if pageId == 'main' && isValidId(linkId) && isAdmin();
       }
     }
