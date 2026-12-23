@@ -51,6 +51,7 @@ function mergePageConfig(raw: Record<string, unknown>): BioPageConfig {
 
 const ADMIN_PATH = '/gerenciar-pagina';
 const PRODUCTION_ADMIN_URL = 'https://augusto-linkbio.vercel.app/gerenciar-pagina';
+const PRODUCTION_AUTH_HOSTS = new Set(['augusto-linkbio.vercel.app', 'bioaugusto.grupovorp.com']);
 const REDIRECT_PENDING_KEY = 'vorp-google-redirect-pending';
 
 function getAuthErrorCode(error: unknown): string {
@@ -378,7 +379,7 @@ function AppContent() {
     setAuthError('');
     // Preview deployments are not authorized Google origins. Always authenticate
     // at the known canonical production domain instead of adding random hosts.
-    if (import.meta.env.PROD && window.location.hostname !== 'augusto-linkbio.vercel.app') {
+    if (import.meta.env.PROD && !PRODUCTION_AUTH_HOSTS.has(window.location.hostname)) {
       window.location.assign(PRODUCTION_ADMIN_URL);
       return;
     }
@@ -554,7 +555,7 @@ function AppContent() {
               >
                 Entrar sem pop-up
               </button>
-              <a href={PRODUCTION_ADMIN_URL} target="_blank" rel="noopener noreferrer"
+              <a href={PRODUCTION_AUTH_HOSTS.has(window.location.hostname) ? window.location.origin + ADMIN_PATH : PRODUCTION_ADMIN_URL} target="_blank" rel="noopener noreferrer"
                 className="block text-center text-xs text-slate-400 hover:text-white underline underline-offset-4">
                 Abrir painel em uma nova aba
               </a>
