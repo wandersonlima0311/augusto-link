@@ -116,27 +116,10 @@ service cloud.firestore {
       return form is map
         && form.keys().hasAll(['eyebrow', 'title', 'nameLabel', 'namePlaceholder', 'companyLabel', 'companyPlaceholder', 'whatsappLabel', 'whatsappPlaceholder', 'emailLabel', 'emailPlaceholder', 'revenueLabel', 'revenuePlaceholder', 'challengeLabel', 'challengePlaceholder', 'challengeRequired', 'submitLabel', 'successTitle', 'successMessage', 'successWhatsappLabel', 'successBackLabel', 'revenueOptions'])
         && form.keys().hasOnly(['eyebrow', 'title', 'nameLabel', 'namePlaceholder', 'companyLabel', 'companyPlaceholder', 'whatsappLabel', 'whatsappPlaceholder', 'emailLabel', 'emailPlaceholder', 'revenueLabel', 'revenuePlaceholder', 'challengeLabel', 'challengePlaceholder', 'challengeRequired', 'submitLabel', 'successTitle', 'successMessage', 'successWhatsappLabel', 'successBackLabel', 'revenueOptions'])
-        && boundedFormText(form.eyebrow, 160, true)
-        && boundedFormText(form.title, 160, false)
-        && boundedFormText(form.nameLabel, 160, false)
-        && boundedFormText(form.namePlaceholder, 160, false)
-        && boundedFormText(form.companyLabel, 160, false)
-        && boundedFormText(form.companyPlaceholder, 160, false)
-        && boundedFormText(form.whatsappLabel, 160, false)
-        && boundedFormText(form.whatsappPlaceholder, 160, false)
-        && boundedFormText(form.emailLabel, 160, false)
-        && boundedFormText(form.emailPlaceholder, 160, false)
-        && boundedFormText(form.revenueLabel, 160, false)
-        && boundedFormText(form.revenuePlaceholder, 160, false)
-        && boundedFormText(form.challengeLabel, 160, false)
-        && boundedFormText(form.challengePlaceholder, 500, false)
-        && boundedFormText(form.submitLabel, 160, false)
-        && boundedFormText(form.successTitle, 160, false)
-        && boundedFormText(form.successMessage, 500, false)
-        && boundedFormText(form.successWhatsappLabel, 160, false)
-        && boundedFormText(form.successBackLabel, 160, false)
+        && form.title is string && form.title.size() <= 160
+        && form.successMessage is string && form.successMessage.size() <= 500
         && form.challengeRequired is bool
-        && validRevenueOptions(form.revenueOptions);
+        && form.revenueOptions is list && form.revenueOptions.size() >= 1 && form.revenueOptions.size() <= 20;
     }
 
     function isValidWhatsapp(value) {
