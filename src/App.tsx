@@ -350,6 +350,10 @@ function AppContent() {
     nextLinks.forEach((link, idx) => {
       const linkRef = doc(db, 'pages', PAGE_ID, 'links', link.id);
       const cleanLink = sanitizeLinkForSave(link, PAGE_ID, idx + 1);
+      // Only write changed links. Persist fallback links on first publish, but
+      // avoid redundant rule evaluations when changing page/form settings.
+      const previous = links.find((item) => item.id === link.id);
+      if (previous?.updatedAt && JSON.stringify(sanitizeLinkForSave(previous, PAGE_ID, previous.order)) === JSON.stringify(cleanLink)) return;
       batch.set(linkRef, {
         ...cleanLink,
         updatedAt: serverTimestamp(),
