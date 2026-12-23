@@ -9,6 +9,7 @@ import {
   EyeOff,
   Link2,
   ClipboardList,
+  Columns3,
   LogOut,
   Maximize2,
   MessageCircle,
@@ -48,7 +49,7 @@ import type {
 } from '../types';
 import { getRadiusValues, isLightColor, sanitizeId } from '../lib/validation';
 
-type AdminTab = 'profile' | 'theme' | 'links' | 'form' | 'analytics';
+type AdminTab = 'profile' | 'theme' | 'links' | 'form' | 'analytics' | 'kanban';
 
 interface AdminPanelProps {
   config: BioPageConfig;
@@ -266,8 +267,10 @@ export function AdminPanel({
     { id: 'links', label: 'CTAs & Links', icon: Link2 },
     { id: 'form', label: 'Formulário', icon: ClipboardList },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'kanban', label: 'Kanban', icon: Columns3 },
   ];
 
+  const fullWorkspace = activeTab === 'analytics' || activeTab === 'kanban';
   const waPreviewRadius = getRadiusValues(draftConfig.radiusStyle).button;
   const waPreviewStyle = getWhatsappButtonStyle(draftConfig, isLightColor(draftConfig.bgColor));
 
@@ -290,14 +293,14 @@ export function AdminPanel({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
+          {!fullWorkspace && <button
             type="button"
             onClick={() => setShowMobilePreview((v) => !v)}
             className="lg:hidden min-h-[38px] px-3 inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 border border-white/10 rounded-lg hover:bg-white/5 cursor-pointer whitespace-nowrap"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>{showMobilePreview ? 'Editar' : 'Prévia'}</span>
-          </button>
+          </button>}
 
           {userEmail && (
             <button
@@ -349,16 +352,14 @@ export function AdminPanel({
       )}
 
       {/* Workspace Split */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0">
+      <div className={fullWorkspace ? "flex-1 min-w-0" : "flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0"}>
         {/* Left: Controls */}
         <aside
-          className={`lg:col-span-5 xl:col-span-4 min-w-0 border-r border-white/10 bg-[#101521] flex flex-col min-h-0 ${
-            showMobilePreview ? 'hidden lg:flex' : 'flex'
-          }`}
+          className={fullWorkspace ? 'min-w-0 flex flex-col min-h-[calc(100vh-64px)] bg-[#090D19]' : `lg:col-span-5 xl:col-span-4 min-w-0 border-r border-white/10 bg-[#101521] flex flex-col min-h-0 ${showMobilePreview ? 'hidden lg:flex' : 'flex'}`}
         >
           {/* Tabs */}
           <nav
-            className="flex overflow-x-auto border-b border-white/10 px-2 pt-2 gap-1 shrink-0"
+            className="flex overflow-x-auto border-b border-white/10 px-2 pt-2 gap-1 shrink-0 bg-[#101521]"
             aria-label="Seções do editor"
           >
             {tabs.map((tab) => {
@@ -368,7 +369,7 @@ export function AdminPanel({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => { setActiveTab(tab.id); setShowMobilePreview(false); }}
                   className={`min-h-[42px] flex-1 min-w-max px-2 py-2 flex items-center justify-center gap-1.5 text-xs font-medium rounded-t-lg whitespace-nowrap cursor-pointer transition-colors border-b-2 ${
                     active
                       ? 'text-white border-[#FF772E] bg-white/[0.04]'
@@ -383,7 +384,7 @@ export function AdminPanel({
           </nav>
 
           {/* Tab Body */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-6">
+          <div className={fullWorkspace ? "flex-1 min-w-0 p-4 sm:p-6 lg:p-8" : "flex-1 overflow-y-auto p-5 space-y-6"}>
             {activeTab === 'profile' && (
               <>
                 <div className="space-y-4">
@@ -1170,8 +1171,11 @@ export function AdminPanel({
               <LeadFormEditor config={draftConfig} onChange={(form) => updateConfig('leadForm', form)} />
             )}
 
-            {activeTab === 'analytics' && (
+            {fullWorkspace && (
               <AdminAnalyticsTab
+                mode={activeTab === 'kanban' ? 'kanban' : 'dashboard'}
+                onOpenKanban={() => setActiveTab('kanban')}
+                onOpenDashboard={() => setActiveTab('analytics')}
                 events={events}
                 eventsLoading={eventsLoading}
                 leads={leads}
@@ -1185,7 +1189,7 @@ export function AdminPanel({
         </aside>
 
         {/* Right: Live Preview */}
-        <section
+        {!fullWorkspace && <section
           aria-label="Pré-visualização em tempo real"
           className={`lg:col-span-7 xl:col-span-8 min-w-0 bg-[#090D19] flex flex-col min-h-0 ${
             showMobilePreview ? 'flex' : 'hidden lg:flex'
@@ -1234,7 +1238,7 @@ export function AdminPanel({
               />
             </div>
           </div>
-        </section>
+        </section>}
       </div>
 
       {/* Interactive Crop / Reposition Modal opened right when a photo is added */}

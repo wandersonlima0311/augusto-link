@@ -220,8 +220,7 @@ function AppContent() {
     try {
       const leadsQ = query(
         collection(db, 'leads'),
-        orderBy('createdAt', 'desc'),
-        limit(100)
+        orderBy('createdAt', 'desc')
       );
       const snap = await getDocs(leadsQ);
       setLeads(
