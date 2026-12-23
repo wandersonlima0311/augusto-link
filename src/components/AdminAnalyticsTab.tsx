@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { deleteDoc, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { getLeadContacts } from '../lib/leadForm';
 import { buildWhatsappUrl, exportLeadsToCsv } from '../lib/validation';
 import {
   buildPresetRange,
@@ -530,9 +531,10 @@ export function AdminAnalyticsTab({
             ) : (
               <div className="space-y-2.5">
                 {visibleLeads.map((lead) => {
-                  const digits = lead.contact.replace(/\D/g, '');
+                  const contacts = getLeadContacts(lead);
+                  const digits = contacts.whatsapp.replace(/\D/g, '');
                   const waNumber = digits.startsWith('55') ? digits : `55${digits}`;
-                  const waLink = looksLikePhone(lead.contact)
+                  const waLink = looksLikePhone(contacts.whatsapp)
                     ? buildWhatsappUrl(
                         waNumber,
                         `Olá ${lead.name}, recebi seu contato pela bio do Grupo Vorp sobre ${lead.interest || 'diagnóstico comercial'}. Podemos conversar rápido sobre a ${lead.company}?`
@@ -586,7 +588,9 @@ export function AdminAnalyticsTab({
                       </div>
 
                       <div className="text-[11px] text-slate-400 space-y-0.5">
-                        <p>{lead.contact}</p>
+                        {contacts.whatsapp && <p>WhatsApp: {contacts.whatsapp}</p>}
+                        {contacts.email && <p>E-mail: <a className="underline" href={`mailto:${contacts.email}`}>{contacts.email}</a></p>}
+                        {contacts.legacy && <p>Contato anterior: {contacts.legacy}</p>}
                         {lead.challenge && <p className="leading-relaxed text-slate-300">{lead.challenge}</p>}
                       </div>
 

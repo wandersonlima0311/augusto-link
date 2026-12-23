@@ -1,3 +1,4 @@
+import { DEFAULT_LEAD_FORM } from '../lib/leadForm';
 import type { BioLinkItem, BioPageConfig, ThemePreset } from '../types';
 
 export const PAGE_ID = 'main';
@@ -118,6 +119,7 @@ export const DEFAULT_PAGE_CONFIG: BioPageConfig = {
   heroPosX: 50,
   heroPosY: 0,
   heroZoom: 1,
+  leadForm: DEFAULT_LEAD_FORM,
   metrics: [
     { id: 'm1', value: '600+', label: 'empresas atendidas' },
     { id: 'm2', value: '20+', label: 'estados com atuação' },

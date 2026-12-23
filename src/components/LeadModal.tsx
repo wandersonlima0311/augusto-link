@@ -4,8 +4,9 @@ import { ArrowRight, CheckCircle2, MessageCircle, X } from 'lucide-react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { buildWhatsappUrl, clampStr, getContrastBorder, getRadiusValues, getUtmParams, isLightColor } from '../lib/validation';
-import { LIMITS, REVENUE_RANGES } from '../types';
-import type { BioPageConfig, LeadItem, RevenueRange } from '../types';
+import { LIMITS } from '../types';
+import { isValidLeadEmail, isValidWhatsapp, normalizeLeadForm, normalizeWhatsapp } from '../lib/leadForm';
+import type { BioPageConfig, LeadItem } from '../types';
 
 interface LeadModalProps {
   open: boolean;
@@ -25,9 +26,10 @@ export function LeadModal({
   isDemoPreview = false,
 }: LeadModalProps) {
   const [name, setName] = useState('');
-  const [contact, setContact] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
-  const [revenueRange, setRevenueRange] = useState<RevenueRange>(REVENUE_RANGES[1]);
+  const [revenueRange, setRevenueRange] = useState('');
   const [challenge, setChallenge] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -46,6 +48,7 @@ export function LeadModal({
   }, [open, onClose]);
 
   if (!open) return null;
+  const form = normalizeLeadForm(config.leadForm);
 
   const radius = getRadiusValues(config.radiusStyle);
   const borderColor = getContrastBorder(config.surfaceColor);
@@ -55,7 +58,9 @@ export function LeadModal({
   const resetAndClose = () => {
     setSubmitted(false);
     setName('');
-    setContact('');
+    setWhatsapp('');
+    setEmail('');
+    setRevenueRange('');
     setCompany('');
     setChallenge('');
     setErrorMsg('');
@@ -67,7 +72,8 @@ export function LeadModal({
     setErrorMsg('');
 
     const cleanName = clampStr(name, LIMITS.leadName);
-    const cleanContact = clampStr(contact, LIMITS.leadContact);
+    const cleanWhatsapp = normalizeWhatsapp(whatsapp);
+    const cleanEmail = email.trim();
     const cleanCompany = clampStr(company, LIMITS.leadCompany);
     const cleanChallenge = clampStr(challenge, LIMITS.leadChallenge);
 
@@ -75,8 +81,20 @@ export function LeadModal({
       setErrorMsg('Informe seu nome completo.');
       return;
     }
-    if (cleanContact.length < 5) {
-      setErrorMsg('Informe um WhatsApp ou e-mail válido.');
+    if (!isValidWhatsapp(whatsapp)) {
+      setErrorMsg('Informe um WhatsApp válido, com DDD.');
+      return;
+    }
+    if (!isValidLeadEmail(cleanEmail)) {
+      setErrorMsg('Informe um e-mail válido.');
+      return;
+    }
+    if (!form.revenueOptions.includes(revenueRange)) {
+      setErrorMsg('Selecione a faixa de faturamento.');
+      return;
+    }
+    if (form.challengeRequired && !cleanChallenge) {
+      setErrorMsg('Preencha o campo sobre o principal gargalo.');
       return;
     }
     if (!cleanCompany) {
@@ -92,7 +110,8 @@ export function LeadModal({
         onLocalLeadCreated?.({
           id: `demo-${Date.now()}`,
           name: cleanName,
-          contact: cleanContact,
+          whatsapp: cleanWhatsapp,
+          email: cleanEmail,
           company: cleanCompany,
           revenueRange,
           challenge: cleanChallenge,
@@ -109,7 +128,8 @@ export function LeadModal({
 
       const payload = {
         name: cleanName,
-        contact: cleanContact,
+        whatsapp: cleanWhatsapp,
+          email: cleanEmail,
         company: cleanCompany,
         revenueRange,
         challenge: cleanChallenge,
@@ -169,13 +189,13 @@ export function LeadModal({
         <div className="flex items-start justify-between gap-4 mb-6">
           <div>
             <p className="text-xs mb-1.5" style={{ color: config.mutedColor }}>
-              {initialInterest}
+              {form.eyebrow || initialInterest}
             </p>
             <h2
               id="lead-modal-title"
               className="text-xl sm:text-2xl font-semibold tracking-tight leading-snug"
             >
-              {submitted ? 'Solicitação recebida' : 'Conte rápido sobre sua operação'}
+              {submitted ? form.successTitle : form.title}
             </h2>
           </div>
           <button
@@ -194,8 +214,7 @@ export function LeadModal({
             <div className="flex items-start gap-3">
               <CheckCircle2 className="w-6 h-6 shrink-0 mt-0.5" style={{ color: config.accentColor }} />
               <p className="text-sm leading-relaxed" style={{ color: config.mutedColor }}>
-                Obrigado, <span style={{ color: config.textColor }}>{name}</span>. Nossa equipe comercial recebeu os dados da{' '}
-                <span style={{ color: config.textColor }}>{company}</span> e entrará em contato em breve pelo canal informado.
+                {form.successMessage}
               </p>
             </div>
 
@@ -209,7 +228,7 @@ export function LeadModal({
                   style={{ backgroundColor: config.accentColor, color: config.accentTextColor }}
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" />
-                  <span className="whitespace-nowrap">Continuar no WhatsApp</span>
+                  <span className="whitespace-nowrap">{form.successWhatsappLabel}</span>
                 </a>
               )}
               <button
@@ -222,7 +241,7 @@ export function LeadModal({
                   flex: whatsappFollowup ? undefined : 1,
                 }}
               >
-                Voltar para a bio
+                {form.successBackLabel}
               </button>
             </div>
           </div>
@@ -231,7 +250,7 @@ export function LeadModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="lead-name" className="block text-xs font-medium mb-1.5" style={{ color: config.mutedColor }}>
-                  Seu nome
+                  {form.nameLabel} *
                 </label>
                 <input
                   id="lead-name"
@@ -240,7 +259,7 @@ export function LeadModal({
                   maxLength={LIMITS.leadName}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ex.: Mariana Souza"
+                  placeholder={form.namePlaceholder}
                   className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm ${radius.button} vorp-focus`}
                   style={{
                     backgroundColor: inputBg,
@@ -252,7 +271,7 @@ export function LeadModal({
 
               <div>
                 <label htmlFor="lead-company" className="block text-xs font-medium mb-1.5" style={{ color: config.mutedColor }}>
-                  Empresa
+                  {form.companyLabel} *
                 </label>
                 <input
                   id="lead-company"
@@ -261,7 +280,7 @@ export function LeadModal({
                   maxLength={LIMITS.leadCompany}
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  placeholder="Nome da empresa"
+                  placeholder={form.companyPlaceholder}
                   className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm ${radius.button} vorp-focus`}
                   style={{
                     backgroundColor: inputBg,
@@ -272,35 +291,26 @@ export function LeadModal({
               </div>
             </div>
 
-            <div>
-              <label htmlFor="lead-contact" className="block text-xs font-medium mb-1.5" style={{ color: config.mutedColor }}>
-                WhatsApp ou e-mail corporativo
-              </label>
-              <input
-                id="lead-contact"
-                type="text"
-                required
-                maxLength={LIMITS.leadContact}
-                value={contact}
-                onChange={(e) => setContact(e.target.value)}
-                placeholder="(85) 99999-9999 ou nome@empresa.com"
-                className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm ${radius.button} vorp-focus`}
-                style={{
-                  backgroundColor: inputBg,
-                  border: `1px solid ${borderColor}`,
-                  color: config.textColor,
-                }}
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="lead-whatsapp" className="block text-xs font-medium mb-1.5" style={{ color: config.mutedColor }}>{form.whatsappLabel} *</label>
+                <input id="lead-whatsapp" type="tel" inputMode="tel" autoComplete="tel" required maxLength={24} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder={form.whatsappPlaceholder} className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm ${radius.button} vorp-focus`} style={{backgroundColor: inputBg, border: `1px solid ${borderColor}`, color: config.textColor}} />
+              </div>
+              <div>
+                <label htmlFor="lead-email" className="block text-xs font-medium mb-1.5" style={{ color: config.mutedColor }}>{form.emailLabel} *</label>
+                <input id="lead-email" type="email" autoComplete="email" required maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={form.emailPlaceholder} className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm ${radius.button} vorp-focus`} style={{backgroundColor: inputBg, border: `1px solid ${borderColor}`, color: config.textColor}} />
+              </div>
             </div>
 
             <div>
               <label htmlFor="lead-revenue" className="block text-xs font-medium mb-1.5" style={{ color: config.mutedColor }}>
-                Faturamento mensal atual
+                {form.revenueLabel} *
               </label>
               <select
                 id="lead-revenue"
-                value={revenueRange}
-                onChange={(e) => setRevenueRange(e.target.value as RevenueRange)}
+                required
+                value={form.revenueOptions.includes(revenueRange) ? revenueRange : ""}
+                onChange={(e) => setRevenueRange(e.target.value)}
                 className={`w-full min-h-[44px] px-3.5 py-2.5 text-sm ${radius.button} vorp-focus cursor-pointer`}
                 style={{
                   backgroundColor: config.surfaceColor,
@@ -308,7 +318,8 @@ export function LeadModal({
                   color: config.textColor,
                 }}
               >
-                {REVENUE_RANGES.map((range) => (
+                <option value="" disabled>{form.revenuePlaceholder}</option>
+                {form.revenueOptions.map((range) => (
                   <option key={range} value={range}>
                     {range}
                   </option>
@@ -318,15 +329,16 @@ export function LeadModal({
 
             <div>
               <label htmlFor="lead-challenge" className="block text-xs font-medium mb-1.5" style={{ color: config.mutedColor }}>
-                Principal gargalo hoje (opcional)
+                {form.challengeLabel}{form.challengeRequired ? ' *' : ' (opcional)'}
               </label>
               <textarea
                 id="lead-challenge"
+                required={form.challengeRequired}
                 rows={3}
                 maxLength={LIMITS.leadChallenge}
                 value={challenge}
                 onChange={(e) => setChallenge(e.target.value)}
-                placeholder="Ex.: previsibilidade de vendas, contratação de closers, estruturação de CRM..."
+                placeholder={form.challengePlaceholder}
                 className={`w-full px-3.5 py-2.5 text-sm ${radius.button} resize-none vorp-focus`}
                 style={{
                   backgroundColor: inputBg,
@@ -348,7 +360,7 @@ export function LeadModal({
               className={`w-full min-h-[48px] px-5 py-3 flex items-center justify-center gap-2 text-sm font-semibold ${radius.button} transition-all active:scale-[0.99] cursor-pointer disabled:opacity-60 vorp-focus`}
               style={{ backgroundColor: config.accentColor, color: config.accentTextColor }}
             >
-              <span>{submitting ? 'Enviando...' : 'Solicitar contato'}</span>
+              <span>{submitting ? 'Enviando...' : form.submitLabel}</span>
               {!submitting && <ArrowRight className="w-4 h-4 shrink-0" />}
             </button>
           </form>

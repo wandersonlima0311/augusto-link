@@ -1,3 +1,4 @@
+import { getLeadContacts, normalizeLeadForm } from './leadForm';
 import { DATA_IMAGE_REGEX, HEX_COLOR_REGEX, LIMITS, VALID_ID_REGEX } from '../types';
 import type { BioLinkItem, BioPageConfig, LeadItem, RadiusStyle } from '../types';
 
@@ -150,6 +151,7 @@ export function sanitizePageForSave(config: BioPageConfig, uid: string) {
     heroPosX: Number.isFinite(config.heroPosX) ? Math.min(100, Math.max(0, Math.round(config.heroPosX * 10) / 10)) : 50,
     heroPosY: Number.isFinite(config.heroPosY) ? Math.min(100, Math.max(0, Math.round(config.heroPosY * 10) / 10)) : 0,
     heroZoom: Number.isFinite(config.heroZoom) ? Math.min(2.5, Math.max(1, Math.round(config.heroZoom * 100) / 100)) : 1,
+    leadForm: normalizeLeadForm(config.leadForm),
     metrics: config.metrics.slice(0, LIMITS.maxMetrics).map((m, idx) => ({
       id: sanitizeId(m.id || `m-${idx}`),
       value: clampStr(m.value, 24),
@@ -215,16 +217,19 @@ export function getInitials(name: string): string {
 }
 
 export function exportLeadsToCsv(leads: LeadItem[]) {
-  const headers = ['Data', 'Nome', 'Contato', 'Empresa', 'Faturamento', 'Interesse', 'Desafio', 'Status', 'Origem UTM'];
+  const headers = ['Data', 'Nome', 'WhatsApp', 'E-mail', 'Contato anterior', 'Empresa', 'Faturamento', 'Interesse', 'Desafio', 'Status', 'Origem UTM'];
   const escape = (v: string) => `"${(v || '').replace(/"/g, '""')}"`;
   const rows = leads.map((lead) => {
     const date = lead.createdAt?.seconds
       ? new Date(lead.createdAt.seconds * 1000).toLocaleString('pt-BR')
       : '';
+    const contacts = getLeadContacts(lead);
     return [
       escape(date),
       escape(lead.name),
-      escape(lead.contact),
+      escape(contacts.whatsapp),
+      escape(contacts.email),
+      escape(contacts.legacy),
       escape(lead.company),
       escape(lead.revenueRange),
       escape(lead.interest),

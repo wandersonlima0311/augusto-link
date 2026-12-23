@@ -83,6 +83,84 @@ service cloud.firestore {
       return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
     }
 
+    // Public form copy is configured in pages/main; private contact data is only in leads.
+    function boundedFormText(value, maxLen, allowEmpty) {
+      return value is string && value.size() <= maxLen && (allowEmpty || value.size() > 0);
+    }
+
+    function validRevenueOptions(options) {
+      return options is list && options.size() >= 1 && options.size() <= 20
+        && (options.size() <= 0 || boundedFormText(options[0], 100, false))
+        && (options.size() <= 1 || boundedFormText(options[1], 100, false))
+        && (options.size() <= 2 || boundedFormText(options[2], 100, false))
+        && (options.size() <= 3 || boundedFormText(options[3], 100, false))
+        && (options.size() <= 4 || boundedFormText(options[4], 100, false))
+        && (options.size() <= 5 || boundedFormText(options[5], 100, false))
+        && (options.size() <= 6 || boundedFormText(options[6], 100, false))
+        && (options.size() <= 7 || boundedFormText(options[7], 100, false))
+        && (options.size() <= 8 || boundedFormText(options[8], 100, false))
+        && (options.size() <= 9 || boundedFormText(options[9], 100, false))
+        && (options.size() <= 10 || boundedFormText(options[10], 100, false))
+        && (options.size() <= 11 || boundedFormText(options[11], 100, false))
+        && (options.size() <= 12 || boundedFormText(options[12], 100, false))
+        && (options.size() <= 13 || boundedFormText(options[13], 100, false))
+        && (options.size() <= 14 || boundedFormText(options[14], 100, false))
+        && (options.size() <= 15 || boundedFormText(options[15], 100, false))
+        && (options.size() <= 16 || boundedFormText(options[16], 100, false))
+        && (options.size() <= 17 || boundedFormText(options[17], 100, false))
+        && (options.size() <= 18 || boundedFormText(options[18], 100, false))
+        && (options.size() <= 19 || boundedFormText(options[19], 100, false));
+    }
+
+    function isValidLeadForm(form) {
+      return form is map
+        && form.keys().hasAll(['eyebrow', 'title', 'nameLabel', 'namePlaceholder', 'companyLabel', 'companyPlaceholder', 'whatsappLabel', 'whatsappPlaceholder', 'emailLabel', 'emailPlaceholder', 'revenueLabel', 'revenuePlaceholder', 'challengeLabel', 'challengePlaceholder', 'challengeRequired', 'submitLabel', 'successTitle', 'successMessage', 'successWhatsappLabel', 'successBackLabel', 'revenueOptions'])
+        && form.keys().hasOnly(['eyebrow', 'title', 'nameLabel', 'namePlaceholder', 'companyLabel', 'companyPlaceholder', 'whatsappLabel', 'whatsappPlaceholder', 'emailLabel', 'emailPlaceholder', 'revenueLabel', 'revenuePlaceholder', 'challengeLabel', 'challengePlaceholder', 'challengeRequired', 'submitLabel', 'successTitle', 'successMessage', 'successWhatsappLabel', 'successBackLabel', 'revenueOptions'])
+        && boundedFormText(form.eyebrow, 160, true)
+        && boundedFormText(form.title, 160, false)
+        && boundedFormText(form.nameLabel, 160, false)
+        && boundedFormText(form.namePlaceholder, 160, false)
+        && boundedFormText(form.companyLabel, 160, false)
+        && boundedFormText(form.companyPlaceholder, 160, false)
+        && boundedFormText(form.whatsappLabel, 160, false)
+        && boundedFormText(form.whatsappPlaceholder, 160, false)
+        && boundedFormText(form.emailLabel, 160, false)
+        && boundedFormText(form.emailPlaceholder, 160, false)
+        && boundedFormText(form.revenueLabel, 160, false)
+        && boundedFormText(form.revenuePlaceholder, 160, false)
+        && boundedFormText(form.challengeLabel, 160, false)
+        && boundedFormText(form.challengePlaceholder, 500, false)
+        && boundedFormText(form.submitLabel, 160, false)
+        && boundedFormText(form.successTitle, 160, false)
+        && boundedFormText(form.successMessage, 500, false)
+        && boundedFormText(form.successWhatsappLabel, 160, false)
+        && boundedFormText(form.successBackLabel, 160, false)
+        && form.challengeRequired is bool
+        && validRevenueOptions(form.revenueOptions);
+    }
+
+    function isValidWhatsapp(value) {
+      return value is string && value.matches('^[0-9]{10,15}$');
+    }
+
+    function isValidLeadEmail(value) {
+      return value is string && value.size() <= 120
+        && value.matches('^[^\\s@]+@[^\\s@.]+([.][^\\s@.]+)+$');
+    }
+
+    function validNewLeadForm(data) {
+      let path = /databases/$(database)/documents/pages/main;
+      let form = exists(path) ? get(path).data.get('leadForm', null) : null;
+      return data.keys().hasAll(['whatsapp', 'email'])
+        && !('contact' in data)
+        && isValidWhatsapp(data.whatsapp) && isValidLeadEmail(data.email)
+        && (form == null
+          ? data.revenueRange in ['Abaixo de 30 mil', 'Entre 30 e 100 mil', 'Entre 100 e 200 mil', 'Entre 200 e 400 mil', 'Entre 400 mil e 1 milhão', 'Entre 1 e 5 milhões', 'Entre 5 e 20 milhões', 'Entre 20 e 50 milhões', 'Acima de 50 milhões']
+          : data.revenueRange in form.revenueOptions)
+        && (form == null || form.challengeRequired == false
+          || ('challenge' in data && data.challenge is string && data.challenge.size() > 0));
+    }
+
     // --- Validation Blueprints ---
     function isValidBioPage(data) {
       return data.keys().hasAll([
@@ -104,7 +182,7 @@ service cloud.firestore {
           'whatsappPosition', 'heroEyebrow', 'heroTopLine', 'heroHighlight',
           'heroBottomLine', 'heroHandle', 'heroPhotoMode', 'heroPosition', 'heroImageUrl',
           'heroPosX', 'heroPosY', 'heroZoom',
-          'metrics', 'socials', 'updatedAt', 'updatedBy'
+          'leadForm', 'metrics', 'socials', 'updatedAt', 'updatedBy'
         ])
         && data.displayName is string && data.displayName.size() <= 80
         && data.role is string && data.role.size() <= 100
@@ -118,6 +196,7 @@ service cloud.firestore {
         && isOptionalSafeImage(data, 'logoUrl', 100000)
         && isOptionalSafeImage(data, 'heroImageUrl', 240000)
         && data.updatedAt is timestamp
+        && (!('leadForm' in data) || isValidLeadForm(data.leadForm))
         && data.updatedBy == request.auth.uid;
     }
 
@@ -142,21 +221,17 @@ service cloud.firestore {
     }
 
     function isValidLead(data) {
-      return data.keys().hasAll(['name', 'contact', 'company', 'revenueRange', 'status', 'createdAt'])
+      return data.keys().hasAll(['name', 'company', 'revenueRange', 'status', 'createdAt'])
         && data.keys().hasOnly([
-          'name', 'contact', 'company', 'revenueRange', 'challenge',
+          'name', 'contact', 'whatsapp', 'email', 'company', 'revenueRange', 'challenge',
           'interest', 'status', 'utmSource', 'utmMedium', 'utmContent',
           'createdAt', 'updatedAt'
         ])
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
-        && data.contact is string && data.contact.size() >= 5 && data.contact.size() <= 120
+        && (('whatsapp' in data && 'email' in data && isValidWhatsapp(data.whatsapp) && isValidLeadEmail(data.email) && !('contact' in data))
+          || ('contact' in data && data.contact is string && data.contact.size() >= 5 && data.contact.size() <= 120 && !('whatsapp' in data) && !('email' in data)))
         && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
-        && data.revenueRange in [
-          'Até R$ 50 mil/mês',
-          'R$ 50 mil a R$ 200 mil/mês',
-          'R$ 200 mil a R$ 1 milhão/mês',
-          'Acima de R$ 1 milhão/mês'
-        ]
+        && data.revenueRange is string && data.revenueRange.size() >= 1 && data.revenueRange.size() <= 100
         && isOptionalBoundedString(data, 'challenge', 500)
         && isOptionalBoundedString(data, 'interest', 80)
         && data.status in ['new', 'contacted', 'qualified', 'archived']
@@ -207,6 +282,7 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isValidId(leadId)
         && isValidLead(incoming())
+        && validNewLeadForm(incoming())
         && incoming().status == 'new'
         && incoming().createdAt == request.time
         && !('updatedAt' in incoming());

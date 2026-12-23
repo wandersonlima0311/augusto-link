@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Link2,
+  ClipboardList,
   LogOut,
   Maximize2,
   MessageCircle,
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 import { BioView, getWhatsappButtonStyle } from './BioView';
 import { VorpLogo } from './VorpLogo';
+import { LeadFormEditor } from './LeadFormEditor';
 import { AdminAnalyticsTab } from './AdminAnalyticsTab';
 import { HeroPositionEditor } from './HeroPositionEditor';
 import { ImageUploadField } from './ImageUploadField';
@@ -46,7 +48,7 @@ import type {
 } from '../types';
 import { getRadiusValues, isLightColor, sanitizeId } from '../lib/validation';
 
-type AdminTab = 'profile' | 'theme' | 'links' | 'analytics';
+type AdminTab = 'profile' | 'theme' | 'links' | 'form' | 'analytics';
 
 interface AdminPanelProps {
   config: BioPageConfig;
@@ -262,6 +264,7 @@ export function AdminPanel({
     { id: 'profile', label: 'Perfil', icon: User },
     { id: 'theme', label: 'Cores', icon: Palette },
     { id: 'links', label: 'CTAs & Links', icon: Link2 },
+    { id: 'form', label: 'Formulário', icon: ClipboardList },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   ];
 
@@ -355,7 +358,7 @@ export function AdminPanel({
         >
           {/* Tabs */}
           <nav
-            className="grid grid-cols-4 border-b border-white/10 px-2 pt-2 gap-1 shrink-0"
+            className="flex overflow-x-auto border-b border-white/10 px-2 pt-2 gap-1 shrink-0"
             aria-label="Seções do editor"
           >
             {tabs.map((tab) => {
@@ -366,7 +369,7 @@ export function AdminPanel({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`min-h-[42px] px-1.5 py-2 flex items-center justify-center gap-1.5 text-xs font-medium rounded-t-lg whitespace-nowrap cursor-pointer transition-colors border-b-2 ${
+                  className={`min-h-[42px] flex-1 min-w-max px-2 py-2 flex items-center justify-center gap-1.5 text-xs font-medium rounded-t-lg whitespace-nowrap cursor-pointer transition-colors border-b-2 ${
                     active
                       ? 'text-white border-[#FF772E] bg-white/[0.04]'
                       : 'text-slate-400 border-transparent hover:text-slate-200'
@@ -1161,6 +1164,10 @@ export function AdminPanel({
                   ))}
                 </div>
               </div>
+            )}
+
+            {activeTab === 'form' && (
+              <LeadFormEditor config={draftConfig} onChange={(form) => updateConfig('leadForm', form)} />
             )}
 
             {activeTab === 'analytics' && (

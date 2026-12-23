@@ -22,6 +22,7 @@ import { auth, db, googleProvider, handleFirestoreError, OperationType } from '.
 import { trackEvent } from './lib/analytics';
 import { getUtmParams, sanitizeLinkForSave, sanitizePageForSave } from './lib/validation';
 import { VORP_COLORS, DEFAULT_LINKS, DEFAULT_PAGE_CONFIG, PAGE_ID } from './data/defaults';
+import { normalizeLeadForm } from './lib/leadForm';
 import { isAuthorizedGoogleAccount } from './lib/adminAccess';
 import { BioView } from './components/BioView';
 import { LeadModal } from './components/LeadModal';
@@ -40,6 +41,7 @@ function mergePageConfig(raw: Record<string, unknown>): BioPageConfig {
     heroPosX: typeof raw.heroPosX === 'number' ? raw.heroPosX : DEFAULT_PAGE_CONFIG.heroPosX,
     heroPosY: typeof raw.heroPosY === 'number' ? raw.heroPosY : legacyPosY,
     heroZoom: typeof raw.heroZoom === 'number' ? raw.heroZoom : DEFAULT_PAGE_CONFIG.heroZoom,
+    leadForm: normalizeLeadForm(raw.leadForm),
     metrics: Array.isArray(raw.metrics) ? (raw.metrics as BioPageConfig['metrics']) : DEFAULT_PAGE_CONFIG.metrics,
     socials: Array.isArray(raw.socials) ? (raw.socials as BioPageConfig['socials']) : DEFAULT_PAGE_CONFIG.socials,
   };
@@ -498,8 +500,7 @@ function AppContent() {
           onClose={() => setLeadModalOpen(false)}
           config={config}
           initialInterest={leadInterest}
-          isDemoPreview={allowLocalDemo && demoMode}
-          onLocalLeadCreated={(newLead) => setLeads((prev) => [newLead, ...prev])}
+          isDemoPreview
         />
       </>
     );

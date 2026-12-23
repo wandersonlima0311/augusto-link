@@ -22,13 +22,42 @@ export type SocialPlatform = 'instagram' | 'linkedin' | 'youtube' | 'whatsapp' |
 export type LeadStatus = 'new' | 'contacted' | 'qualified' | 'archived';
 
 export const REVENUE_RANGES = [
-  'Até R$ 50 mil/mês',
-  'R$ 50 mil a R$ 200 mil/mês',
-  'R$ 200 mil a R$ 1 milhão/mês',
-  'Acima de R$ 1 milhão/mês',
+  "Abaixo de 30 mil",
+  "Entre 30 e 100 mil",
+  "Entre 100 e 200 mil",
+  "Entre 200 e 400 mil",
+  "Entre 400 mil e 1 milhão",
+  "Entre 1 e 5 milhões",
+  "Entre 5 e 20 milhões",
+  "Entre 20 e 50 milhões",
+  "Acima de 50 milhões"
 ] as const;
 
-export type RevenueRange = (typeof REVENUE_RANGES)[number];
+export type RevenueRange = string;
+
+export interface LeadFormConfig {
+  eyebrow: string;
+  title: string;
+  nameLabel: string;
+  namePlaceholder: string;
+  companyLabel: string;
+  companyPlaceholder: string;
+  whatsappLabel: string;
+  whatsappPlaceholder: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  revenueLabel: string;
+  revenuePlaceholder: string;
+  revenueOptions: string[];
+  challengeLabel: string;
+  challengePlaceholder: string;
+  challengeRequired: boolean;
+  submitLabel: string;
+  successTitle: string;
+  successMessage: string;
+  successWhatsappLabel: string;
+  successBackLabel: string;
+}
 
 export const LINK_CATEGORIES: LinkCategory[] = [
   'Diagnóstico',
@@ -136,6 +165,7 @@ export interface BioPageConfig {
   heroPosX: number;
   heroPosY: number;
   heroZoom: number;
+  leadForm: LeadFormConfig;
   metrics: MetricItem[];
   socials: SocialItem[];
   updatedAt?: unknown;
@@ -160,7 +190,9 @@ export interface BioLinkItem {
 export interface LeadItem {
   id: string;
   name: string;
-  contact: string;
+  contact?: string; // Legacy combined contact
+  whatsapp?: string;
+  email?: string;
   company: string;
   revenueRange: RevenueRange;
   challenge: string;
