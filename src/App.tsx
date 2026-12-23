@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   onIdTokenChanged,
+  getRedirectResult,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
@@ -48,6 +50,53 @@ function mergePageConfig(raw: Record<string, unknown>): BioPageConfig {
 }
 
 const ADMIN_PATH = '/gerenciar-pagina';
+const PRODUCTION_ADMIN_URL = 'https://augusto-linkbio.vercel.app/gerenciar-pagina';
+const REDIRECT_PENDING_KEY = 'vorp-google-redirect-pending';
+
+function getAuthErrorCode(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string') {
+    return /^auth\/[a-z0-9-]+$/.test(error.code) ? error.code : 'auth/unknown';
+  }
+  return 'auth/unknown';
+}
+
+function googleLoginMessage(error: unknown): string {
+  const code = getAuthErrorCode(error);
+  const messages: Record<string, string> = {
+    'auth/popup-blocked': 'Seu navegador bloqueou a janela do Google. Abra o painel em uma aba normal ou tente entrar sem pop-up.',
+    'auth/popup-closed-by-user': 'A janela do Google foi fechada antes de concluir o login. Tente novamente ou use a opção sem pop-up.',
+    'auth/cancelled-popup-request': 'O login anterior foi interrompido. Faça uma tentativa por vez.',
+    'auth/unauthorized-domain': 'O domínio desta página não está autorizado pelo Google/Firebase. Use o endereço oficial do painel.',
+    'auth/web-storage-unsupported': 'O navegador impediu o armazenamento necessário para o login. Abra o painel em uma aba normal.',
+    'auth/network-request-failed': 'Não foi possível conectar ao Google. Verifique sua conexão e tente novamente.',
+    'auth/operation-not-allowed': 'O login Google não está disponível no projeto de autenticação. Informe este código ao administrador.',
+    'auth/user-disabled': 'Esta conta foi desativada no serviço de autenticação. Informe este código ao administrador.',
+    'auth/account-exists-with-different-credential': 'Este e-mail já possui outro método de autenticação. Informe este código ao administrador.',
+    'auth/invalid-credential': 'O Google não confirmou a credencial de acesso. Tente selecionar novamente sua conta corporativa.',
+    'auth/too-many-requests': 'O Google limitou temporariamente as tentativas de login. Aguarde alguns minutos antes de tentar novamente.',
+    'auth/redirect-no-result': 'O Google retornou sem concluir o login. Abra o painel em uma aba normal e use a opção principal.',
+  };
+  return `${messages[code] || 'Não foi possível concluir o login Google. Abra o painel em uma aba normal e tente novamente.'} (${code})`;
+}
+
+function markRedirectPending(pending: boolean) {
+  try {
+    if (pending) window.sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
+    else window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+  } catch { /* Browser storage can be disabled; Firebase reports the auth failure. */ }
+}
+
+function hasPendingRedirect(): boolean {
+  try { return window.sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1'; }
+  catch { return false; }
+}
+
+// Reuse the result across development StrictMode mounts.
+let redirectResultPromise: ReturnType<typeof getRedirectResult> | null = null;
+function resolveGoogleRedirect() {
+  redirectResultPromise ??= getRedirectResult(auth);
+  return redirectResultPromise;
+}
 
 function resolveViewFromLocation(): 'public' | 'admin' {
   if (typeof window === 'undefined') return 'public';
@@ -146,6 +195,30 @@ function AppContent() {
       unsubscribe();
     };
   }, []);
+
+  // Complete a Google redirect only after returning to this origin.
+  useEffect(() => {
+    if (view !== 'admin' || !hasPendingRedirect()) return;
+    let active = true;
+    setAuthBusy(true);
+    resolveGoogleRedirect().then((result) => {
+      if (!active) return;
+      if (result) {
+        setDemoMode(false);
+        setAuthError('');
+      } else if (!auth.currentUser) {
+        setAuthError(googleLoginMessage({ code: 'auth/redirect-no-result' }));
+      }
+    }).catch((error: unknown) => {
+      if (active) setAuthError(googleLoginMessage(error));
+      console.warn('Google redirect failed:', getAuthErrorCode(error));
+    }).finally(() => {
+      if (!active) return;
+      markRedirectPending(false);
+      setAuthBusy(false);
+    });
+    return () => { active = false; };
+  }, [view]);
 
   // Load public page configuration and active links once
   useEffect(() => {
@@ -300,15 +373,28 @@ function AppContent() {
     };
   }, [authReady, view, isAuthorizedAdmin, loadAnalyticsAndLeads]);
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = async (mode: 'popup' | 'redirect' = 'popup') => {
+    if (authBusy) return;
     setAuthError('');
+    // Preview deployments are not authorized Google origins. Always authenticate
+    // at the known canonical production domain instead of adding random hosts.
+    if (import.meta.env.PROD && window.location.hostname !== 'augusto-linkbio.vercel.app') {
+      window.location.assign(PRODUCTION_ADMIN_URL);
+      return;
+    }
     setAuthBusy(true);
     try {
+      if (mode === 'redirect') {
+        markRedirectPending(true);
+        await signInWithRedirect(auth, googleProvider);
+        return;
+      }
       await signInWithPopup(auth, googleProvider);
       setDemoMode(false);
     } catch (err) {
-      setAuthError('Não foi possível entrar com o Google. Verifique se o popup foi permitido.');
-      console.error(err);
+      markRedirectPending(false);
+      setAuthError(googleLoginMessage(err));
+      console.warn('Google login failed:', getAuthErrorCode(err));
     } finally {
       setAuthBusy(false);
     }
@@ -452,7 +538,7 @@ function AppContent() {
             <div className="space-y-3">
               <button
                 type="button"
-                onClick={handleGoogleLogin}
+                onClick={() => void handleGoogleLogin('popup')}
                 disabled={authBusy}
                 className="w-full min-h-[52px] px-5 py-3 flex items-center justify-center gap-2 text-sm font-semibold bg-gradient-to-b from-[#FF9C36] to-[#F56320] text-[#110D20] rounded-lg shadow-[0_10px_26px_-8px_#FF772E80] hover:opacity-90 vorp-focus transition-colors cursor-pointer disabled:opacity-60"
               >
@@ -460,6 +546,18 @@ function AppContent() {
                 <span>{authBusy ? 'Conectando...' : user ? 'Trocar conta Google' : 'Entrar com Google'}</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => void handleGoogleLogin('redirect')}
+                disabled={authBusy}
+                className="w-full min-h-[44px] px-5 py-2.5 text-sm font-medium text-slate-200 border border-white/15 rounded-lg hover:bg-white/5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Entrar sem pop-up
+              </button>
+              <a href={PRODUCTION_ADMIN_URL} target="_blank" rel="noopener noreferrer"
+                className="block text-center text-xs text-slate-400 hover:text-white underline underline-offset-4">
+                Abrir painel em uma nova aba
+              </a>
               {allowLocalDemo && (
                 <button
                   type="button"
