@@ -27,7 +27,7 @@ import { AdminAnalyticsTab } from './AdminAnalyticsTab';
 import { HeroPositionEditor } from './HeroPositionEditor';
 import { ImageUploadField } from './ImageUploadField';
 import { SOCIAL_PLATFORM_LABELS } from './SocialIcons';
-import { ADMIN_EMAIL, IMAGE_PRESETS, PAGE_ID, THEME_PRESETS } from '../data/defaults';
+import { IMAGE_PRESETS, PAGE_ID, THEME_PRESETS } from '../data/defaults';
 import { LINK_CATEGORIES, LIMITS } from '../types';
 import type {
   AnalyticsEventItem,
@@ -331,7 +331,7 @@ export function AdminPanel({
       {isDemoMode && (
         <div className="px-4 sm:px-6 py-2.5 bg-amber-500/10 border-b border-amber-500/20 text-xs text-amber-200 flex flex-wrap items-center justify-between gap-2">
           <span>
-            Modo demonstração local: as alterações ficam visíveis apenas nesta sessão. Para publicar no ar, entre com a conta autorizada ({ADMIN_EMAIL}).
+            Modo demonstração local: as alterações ficam visíveis apenas nesta sessão. Para publicar no ar, entre com uma das contas autorizadas.
           </span>
           {!isAuthorizedAdmin && userEmail && (
             <span className="text-amber-300/80">Conectado como {userEmail}</span>

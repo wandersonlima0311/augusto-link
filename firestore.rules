@@ -28,10 +28,14 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerified() && (
-        request.auth.token.email == 'pedro.castro@grupovorp.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return isVerified()
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'wanderson@grupovorp.com',
+          'pedro.castro@grupovorp.com',
+          'pedro.anderson@grupovorp.com'
+        ];
     }
 
     function isHexColor(val) {
@@ -211,10 +215,10 @@ service cloud.firestore {
 
     // --- /pages/{pageId} ---
     match /pages/{pageId} {
-      allow get: if isValidId(pageId);
+      allow get: if pageId == 'main';
       allow list: if false;
-      allow create: if isValidId(pageId) && isValidBioPage(incoming()) && isAdmin();
-      allow update: if isValidId(pageId) && isValidBioPage(incoming()) && isAdmin()
+      allow create: if pageId == 'main' && isValidBioPage(incoming()) && isAdmin();
+      allow update: if pageId == 'main' && isValidBioPage(incoming()) && isAdmin()
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'displayName', 'role', 'location', 'headline', 'bio',
           'avatarUrl', 'coverUrl', 'logoUrl', 'brandName',
@@ -233,13 +237,13 @@ service cloud.firestore {
 
       // --- /pages/{pageId}/links/{linkId} ---
       match /links/{linkId} {
-        allow get: if isValidId(pageId) && isValidId(linkId) && (existing().isActive == true || isAdmin());
-        allow list: if isValidId(pageId) && (resource.data.isActive == true || isAdmin());
-        allow create: if isValidId(pageId) && isValidId(linkId)
+        allow get: if pageId == 'main' && isValidId(linkId) && (existing().isActive == true || isAdmin());
+        allow list: if pageId == 'main' && (resource.data.isActive == true || isAdmin());
+        allow create: if pageId == 'main' && isValidId(linkId)
           && isValidBioLink(incoming(), pageId)
           && isAdmin()
           && existsAfter(/databases/$(database)/documents/pages/$(pageId));
-        allow update: if isValidId(pageId) && isValidId(linkId)
+        allow update: if pageId == 'main' && isValidId(linkId)
           && isValidBioLink(incoming(), pageId)
           && isAdmin()
           && incoming().pageId == existing().pageId
@@ -247,14 +251,14 @@ service cloud.firestore {
             'title', 'subtitle', 'category', 'url', 'actionType',
             'imageUrl', 'isFeatured', 'isActive', 'order', 'updatedAt'
           ]);
-        allow delete: if isValidId(pageId) && isValidId(linkId) && isAdmin();
+        allow delete: if pageId == 'main' && isValidId(linkId) && isAdmin();
       }
     }
 
     // --- /leads/{leadId} (PII Isolated: write-only for public, read/manage strictly Admin) ---
     match /leads/{leadId} {
       allow get: if isValidId(leadId) && isAdmin();
-      allow list: if isAdmin() && resource.data.status in ['new', 'contacted', 'qualified', 'archived'];
+      allow list: if isAdmin();
       allow create: if isValidId(leadId)
         && isValidLead(incoming())
         && incoming().status == 'new'
@@ -272,15 +276,14 @@ service cloud.firestore {
     // --- /analyticsEvents/{eventId} (Anonymous engagement events; write-only public, read-only admin) ---
     match /analyticsEvents/{eventId} {
       allow get: if isValidId(eventId) && isAdmin();
-      allow list: if isAdmin() && resource.data.type in ['page_view', 'cta_click', 'whatsapp_click', 'link_click', 'social_click'];
+      allow list: if isAdmin();
       allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming());
       allow update, delete: if false;
     }
 
-    // --- /admins/{adminId} ---
+    // --- /admins/{adminId} (legacy records, no longer authorize access) ---
     match /admins/{adminId} {
-      allow get: if isValidId(adminId) && isVerified() && request.auth.uid == adminId;
-      allow list, create, update, delete: if false;
+      allow read, write: if false;
     }
   }
 }

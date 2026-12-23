@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  onAuthStateChanged,
+  onIdTokenChanged,
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
@@ -21,7 +21,8 @@ import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from './lib/firebase';
 import { trackEvent } from './lib/analytics';
 import { getUtmParams, sanitizeLinkForSave, sanitizePageForSave } from './lib/validation';
-import { VORP_COLORS, ADMIN_EMAIL, DEFAULT_LINKS, DEFAULT_PAGE_CONFIG, PAGE_ID } from './data/defaults';
+import { VORP_COLORS, DEFAULT_LINKS, DEFAULT_PAGE_CONFIG, PAGE_ID } from './data/defaults';
+import { isAuthorizedGoogleAccount } from './lib/adminAccess';
 import { BioView } from './components/BioView';
 import { LeadModal } from './components/LeadModal';
 import { AdminPanel } from './components/AdminPanel';
@@ -86,7 +87,8 @@ function AppContent() {
   }, []);
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [isExtraAdmin, setIsExtraAdmin] = useState(false);
+  const [adminIdentity, setAdminIdentity] = useState<{ uid: string; authorized: boolean } | null>(null);
+  const allowLocalDemo = import.meta.env.DEV;
   const [demoMode, setDemoMode] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -105,27 +107,42 @@ function AppContent() {
   const [leadInterest, setLeadInterest] = useState('Diagnóstico comercial');
 
   const isAuthorizedAdmin = Boolean(
-    user &&
-      user.emailVerified &&
-      (user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() || isExtraAdmin)
+    user && adminIdentity?.uid === user.uid && adminIdentity.authorized
   );
 
-  // Track Firebase auth readiness
+  // Evaluate the same ID-token claims enforced by the Firestore security rules.
+  // Re-evaluate on token refresh, and ignore stale asynchronous callbacks.
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+    let active = true;
+    let version = 0;
+    const unsubscribe = onIdTokenChanged(auth, async (nextUser) => {
+      const currentVersion = ++version;
       setUser(nextUser);
-      setIsExtraAdmin(false);
-      if (nextUser && nextUser.emailVerified && nextUser.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+      setAdminIdentity((previous) => previous?.uid === nextUser?.uid ? previous : null);
+
+      let authorized = false;
+      if (nextUser) {
         try {
-          const adminSnap = await getDoc(doc(db, 'admins', nextUser.uid));
-          setIsExtraAdmin(adminSnap.exists() && adminSnap.data()?.active === true);
+          const token = await nextUser.getIdTokenResult();
+          authorized = isAuthorizedGoogleAccount(
+            token.claims.email,
+            token.claims.email_verified,
+            token.signInProvider
+          );
         } catch {
-          setIsExtraAdmin(false);
+          // Authorization failures must fail closed.
+          authorized = false;
         }
       }
+
+      if (!active || version !== currentVersion) return;
+      setAdminIdentity(nextUser ? { uid: nextUser.uid, authorized } : null);
       setAuthReady(true);
     });
-    return unsubscribe;
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   // Load public page configuration and active links once
@@ -310,10 +327,14 @@ function AppContent() {
     nextLinks: BioLinkItem[],
     deletedLinkIds: string[]
   ) => {
-    if (demoMode || !isAuthorizedAdmin || !user) {
+    if (allowLocalDemo && demoMode) {
       setConfig(nextConfig);
       setLinks(nextLinks);
       return;
+    }
+
+    if (!isAuthorizedAdmin || !user) {
+      throw new Error('Acesso restrito às três contas Google autorizadas e verificadas.');
     }
 
     const batch = writeBatch(db);
@@ -366,7 +387,7 @@ function AppContent() {
       );
     }
 
-    if (!isAuthorizedAdmin && !demoMode) {
+    if (!isAuthorizedAdmin && !(allowLocalDemo && demoMode)) {
       return (
         <div className="min-h-screen bg-[#090D19] text-[#FFF5EB] flex items-center justify-center">
           <div className="w-full max-w-[1440px] grid grid-cols-1 lg:grid-cols-[54%_46%] items-center lg:px-4">
@@ -407,7 +428,7 @@ function AppContent() {
                 <span>Painel de gestão</span>
               </h1>
               <p className="text-sm text-[#BEB8CF] leading-relaxed">
-                Entre com a conta Google autorizada ({ADMIN_EMAIL}) para editar fotos, cores, CTAs, botão do WhatsApp, links e acompanhar o Analytics.
+                Entre com uma das três contas Google corporativas autorizadas para editar fotos, cores, CTAs, botão do WhatsApp, links e acompanhar o Analytics.
               </p>
             </div>
 
@@ -434,13 +455,15 @@ function AppContent() {
                 <span>{authBusy ? 'Conectando...' : user ? 'Trocar conta Google' : 'Entrar com Google'}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setDemoMode(true)}
-                className="w-full min-h-[44px] px-5 py-2.5 text-xs font-medium text-slate-300 border border-white/12 rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
-              >
-                Testar editor em modo demonstração local
-              </button>
+              {allowLocalDemo && (
+                <button
+                  type="button"
+                  onClick={() => setDemoMode(true)}
+                  className="w-full min-h-[44px] px-5 py-2.5 text-xs font-medium text-slate-300 border border-white/12 rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  Testar editor em modo demonstração local
+                </button>
+              )}
             </div>
           </div>
             </div>
@@ -466,7 +489,7 @@ function AppContent() {
           onSignOut={() => void handleSignOut()}
           userEmail={user?.email ?? null}
           isAuthorizedAdmin={isAuthorizedAdmin}
-          isDemoMode={demoMode || !isAuthorizedAdmin}
+          isDemoMode={allowLocalDemo && demoMode}
           onOpenLeadPreview={openLeadForm}
           onTrackEvent={handleTrackEvent}
         />
@@ -475,7 +498,7 @@ function AppContent() {
           onClose={() => setLeadModalOpen(false)}
           config={config}
           initialInterest={leadInterest}
-          isDemoPreview={demoMode || !isAuthorizedAdmin}
+          isDemoPreview={allowLocalDemo && demoMode}
           onLocalLeadCreated={(newLead) => setLeads((prev) => [newLead, ...prev])}
         />
       </>
@@ -497,7 +520,7 @@ function AppContent() {
         onClose={() => setLeadModalOpen(false)}
         config={config}
         initialInterest={leadInterest}
-        isDemoPreview={demoMode}
+        isDemoPreview={allowLocalDemo && demoMode}
         onLocalLeadCreated={(newLead) => setLeads((prev) => [newLead, ...prev])}
       />
     </>
